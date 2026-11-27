@@ -25,6 +25,12 @@ into various tech topics.
 - Personal tech experiences
 - Software development insights
 
+### TIL (Today I Learned)
+- URL: https://www.tushgaurav.com/til
+- Short, unpolished notes on fixes, commands, and small discoveries
+- Individual notes live at https://www.tushgaurav.com/til/<slug>
+- RSS feed: https://www.tushgaurav.com/til/feed.xml
+
 ## Featured Content
 
 ### 3D Printing

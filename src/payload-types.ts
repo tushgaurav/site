@@ -75,6 +75,7 @@ export interface Config {
     'contact-messages': ContactMessage;
     projects: Project;
     quotes: Quote;
+    tils: Til;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -89,6 +90,7 @@ export interface Config {
     'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     quotes: QuotesSelect<false> | QuotesSelect<true>;
+    tils: TilsSelect<false> | TilsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -331,6 +333,59 @@ export interface Quote {
   createdAt: string;
 }
 /**
+ * Small things learned, written down fast. A few paragraphs and a code block. If it needs editing, it is an article.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tils".
+ */
+export interface Til {
+  id: number;
+  /**
+   * Usually "How to …". Write it as the thing you would search for next time.
+   */
+  title: string;
+  /**
+   * Generated from the title when left empty.
+   */
+  slug: string;
+  status: 'draft' | 'published';
+  /**
+   * Set automatically the first time this is published.
+   */
+  publishedAt?: string | null;
+  /**
+   * Lowercase, short: linux, git, css…
+   */
+  tags?: string[] | null;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Credit where you picked this up. Shown at the end of the post.
+   */
+  source?: {
+    url?: string | null;
+    /**
+     * Optional, e.g. "a toot by @someone". Falls back to the domain.
+     */
+    label?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
@@ -368,6 +423,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'quotes';
         value: number | Quote;
+      } | null)
+    | ({
+        relationTo: 'tils';
+        value: number | Til;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -544,6 +603,26 @@ export interface ProjectsSelect<T extends boolean = true> {
 export interface QuotesSelect<T extends boolean = true> {
   quote?: T;
   author?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tils_select".
+ */
+export interface TilsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  status?: T;
+  publishedAt?: T;
+  tags?: T;
+  content?: T;
+  source?:
+    | T
+    | {
+        url?: T;
+        label?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

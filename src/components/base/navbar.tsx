@@ -59,10 +59,16 @@ const exclusivesLinks = [
     href: '/quotes',
     description: 'A collection of words worth keeping, served one at a time.',
   },
+  {
+    title: 'TIL',
+    href: '/til',
+    description: 'Today I Learned: short notes on fixes, commands, and small discoveries.',
+  },
 ]
 
 const mobileNavLinks = [
   { href: '/writing', label: 'Writing' },
+  { href: '/til', label: 'TIL' },
   { href: '/archive', label: 'Archive' },
   { href: '/quotes', label: 'Quotes' },
   { href: '/work/companies', label: 'Companies' },
