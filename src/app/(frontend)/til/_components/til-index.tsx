@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Search, X } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CodeSnippet } from '../_lib/til'
 import { CodeTeaser } from './code-teaser'
@@ -131,13 +130,10 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
 
   return (
     <div className="mt-10">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
-        <div className="relative w-full shrink-0 sm:max-w-sm lg:w-80">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+      <div className="flex flex-col gap-x-12 gap-y-5 lg:flex-row lg:items-baseline">
+        <label className="flex w-full items-baseline border-b border-border transition-colors duration-150 focus-within:border-foreground/60 sm:max-w-xs lg:shrink-0">
+          <span className="sr-only">Search TILs</span>
+          <input
             ref={inputRef}
             type="search"
             value={query}
@@ -148,11 +144,12 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
                 else event.currentTarget.blur()
               }
             }}
-            placeholder="Search notes, commands, tags…"
-            aria-label="Search TILs"
-            className="peer pl-9 pr-10 [&::-webkit-search-cancel-button]:appearance-none"
+            placeholder="Search notes"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full min-w-0 bg-transparent py-2 text-base outline-none placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:appearance-none"
           />
-          {query ? (
+          {query && (
             <button
               type="button"
               onClick={() => {
@@ -160,60 +157,38 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
                 inputRef.current?.focus()
               }}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-muted-foreground transition-[color,transform] duration-150 ease-out hover:text-foreground active:scale-[0.9]"
+              className="-mr-1 shrink-0 cursor-pointer self-center p-1 text-muted-foreground transition-colors hover:text-foreground"
             >
               <X aria-hidden className="h-3.5 w-3.5" />
             </button>
-          ) : (
-            <kbd
-              aria-hidden
-              className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 py-px font-mono text-[10px] leading-4 text-muted-foreground transition-opacity duration-150 peer-focus:opacity-0 sm:block"
-            >
-              /
-            </kbd>
           )}
-        </div>
+        </label>
 
         {tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by tag">
-            {visibleTags.map(([tag, count]) => {
-              const active = sameTag(activeTag, tag)
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => toggleTag(tag)}
-                  aria-pressed={active}
-                  className={cn(
-                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs',
-                    'transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]',
-                    active
-                      ? 'border-transparent bg-primary text-primary-foreground'
-                      : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground',
-                  )}
-                >
-                  <span>
-                    <span className={cn(!active && 'text-muted-foreground/60')}>#</span>
-                    {tag}
-                  </span>
-                  <span
-                    className={cn(
-                      'tabular-nums',
-                      active ? 'text-primary-foreground/60' : 'text-muted-foreground/60',
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              )
-            })}
+          <div
+            role="group"
+            aria-label="Filter by tag"
+            className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-sm"
+          >
+            <TagFilter active={activeTag === null} onClick={() => activeTag && toggleTag(activeTag)}>
+              All
+            </TagFilter>
+            {visibleTags.map(([tag]) => (
+              <TagFilter
+                key={tag}
+                active={sameTag(activeTag, tag)}
+                onClick={() => toggleTag(tag)}
+              >
+                {tag}
+              </TagFilter>
+            ))}
             {tags.length > VISIBLE_TAGS && (hiddenTagCount > 0 || showAllTags) && (
               <button
                 type="button"
                 onClick={() => setShowAllTags((value) => !value)}
-                className="cursor-pointer px-2 py-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                className="cursor-pointer text-muted-foreground/60 transition-colors hover:text-foreground"
               >
-                {showAllTags ? 'Fewer' : `+${hiddenTagCount} more`}
+                {showAllTags ? 'fewer' : `${hiddenTagCount} more`}
               </button>
             )}
           </div>
@@ -232,7 +207,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
           {activeTag && (
             <>
               {' '}
-              tagged <span className="normal-case text-foreground">#{activeTag}</span>
+              tagged <span className="normal-case text-foreground">{activeTag}</span>
             </>
           )}
           {query.trim() && (
@@ -305,6 +280,32 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   )
 }
 
+function TagFilter({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'cursor-pointer underline-offset-[6px] transition-colors duration-150',
+        active
+          ? 'text-foreground underline decoration-foreground/40'
+          : 'text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
 function TilCard({
   entry,
   activeTag,
@@ -351,7 +352,6 @@ function TilCard({
                     sameTag(activeTag, tag) && 'text-foreground',
                   )}
                 >
-                  <span className="text-muted-foreground/50">#</span>
                   {tag}
                 </button>
               ))}
