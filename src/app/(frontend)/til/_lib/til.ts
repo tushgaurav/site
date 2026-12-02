@@ -1,13 +1,13 @@
 import type { Where } from 'payload'
 import type { Til } from '@/payload-types'
 import { queryPayload } from '@/lib/payload'
+import { SITE_TIME_ZONE } from '@/lib/dates'
 
 /**
  * Dates are formatted on the server in a fixed zone so a note written late at
  * night in India doesn't show up dated the day before on a UTC server, and so
  * server and client never disagree during hydration.
  */
-const SITE_TIME_ZONE = 'Asia/Kolkata'
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000
 
@@ -131,42 +131,6 @@ type LexicalNode = {
   text?: string
   children?: LexicalNode[]
   fields?: { blockType?: string; code?: string; language?: string; filename?: string }
-}
-
-export type CodeSnippet = {
-  code: string
-  language: string | null
-  filename: string | null
-  /** True when the block had more lines than the snippet shows. */
-  truncated: boolean
-}
-
-/** The opening lines of the note's first code block, used as the card teaser. */
-export function firstCodeSnippet(
-  content: Til['content'] | null | undefined,
-  maxLines = 5,
-): CodeSnippet | null {
-  const find = (node: LexicalNode): LexicalNode['fields'] | null => {
-    if (node.type === 'block' && node.fields?.blockType === 'code' && node.fields.code?.trim()) {
-      return node.fields
-    }
-    for (const child of node.children ?? []) {
-      const found = find(child)
-      if (found) return found
-    }
-    return null
-  }
-
-  const block = content?.root ? find(content.root as LexicalNode) : null
-  if (!block?.code) return null
-
-  const lines = block.code.replace(/\s+$/, '').split('\n')
-  return {
-    code: lines.slice(0, maxLines).join('\n'),
-    language: block.language && block.language !== 'other' ? block.language : null,
-    filename: block.filename?.trim() || null,
-    truncated: lines.length > maxLines,
-  }
 }
 
 const BLOCK_NODES = new Set(['paragraph', 'heading', 'listitem', 'quote', 'block'])
