@@ -91,6 +91,27 @@ export function wasMeaningfullyUpdated(til: Pick<Til, 'publishedAt' | 'updatedAt
   return new Date(til.updatedAt).getTime() - new Date(til.publishedAt).getTime() > DAY_IN_MS
 }
 
+export type TilCover = {
+  /** As stored by Payload, usually a site-relative /api/media/file/… path. */
+  url: string
+  alt: string
+  width: number | null
+  height: number | null
+}
+
+/** The note's cover image, if it has one and it was populated (depth ≥ 1). */
+export function coverOf(til: Pick<Til, 'coverImage' | 'title'>): TilCover | null {
+  const media = til.coverImage
+  if (!media || typeof media !== 'object' || !media.url) return null
+
+  return {
+    url: media.url,
+    alt: media.alt?.trim() || til.title,
+    width: media.width ?? null,
+    height: media.height ?? null,
+  }
+}
+
 export function sourceOf(til: Pick<Til, 'source'>) {
   const url = til.source?.url?.trim()
   if (!url) return null

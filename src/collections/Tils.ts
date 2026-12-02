@@ -2,16 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { BlocksFeature, FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { revalidatePath } from 'next/cache'
 import { Code } from '@/blocks/Code/config'
-
-function slugify(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-}
+import { slugify } from '@/lib/slugify'
 
 function revalidateTil(...slugs: (string | null | undefined)[]) {
   revalidatePath('/til')
@@ -57,9 +48,12 @@ export const Tils: CollectionConfig = {
       index: true,
       admin: {
         position: 'sidebar',
-        description: 'Generated from the title when left empty.',
+        components: {
+          Field: 'src/components/admin/SlugField.tsx#SlugField',
+        },
       },
       hooks: {
+        // The admin field fills this in live; this covers API writes and empty saves.
         beforeValidate: [
           ({ value, data }) => {
             if (typeof value === 'string' && value.trim()) return slugify(value)
@@ -110,18 +104,38 @@ export const Tils: CollectionConfig = {
       hasMany: true,
       admin: {
         position: 'sidebar',
-        description: 'Lowercase, short: linux, git, css…',
+        description: 'Short, written the way they should show up: Linux, Git, CSS…',
       },
       hooks: {
         beforeValidate: [
+          // Kept as typed so they display that way; "Linux" and "linux" still count as one.
           ({ value }) => {
             if (!Array.isArray(value)) return value
-            const cleaned = value
-              .map((tag) => (typeof tag === 'string' ? tag.trim().toLowerCase() : tag))
-              .filter(Boolean)
-            return Array.from(new Set(cleaned))
+            const seen = new Set<string>()
+            return value
+              .map((tag) => (typeof tag === 'string' ? tag.trim() : tag))
+              .filter((tag) => {
+                if (!tag) return false
+                const key = String(tag).toLowerCase()
+                if (seen.has(key)) return false
+                seen.add(key)
+                return true
+              })
           },
         ],
+      },
+    },
+    {
+      name: 'coverImage',
+      label: 'Cover image',
+      type: 'upload',
+      relationTo: 'media',
+      filterOptions: {
+        mimeType: { contains: 'image' },
+      },
+      admin: {
+        position: 'sidebar',
+        description: 'Optional. Shown above the note, on its card, and as the link preview.',
       },
     },
     {

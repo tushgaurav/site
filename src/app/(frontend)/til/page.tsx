@@ -4,6 +4,7 @@ import { Rss } from 'lucide-react'
 import { Page, PageTitle } from '@/components/page'
 import TilIndex, { type TilEntry } from './_components/til-index'
 import {
+  coverOf,
   firstCodeSnippet,
   formatTilDate,
   getPublishedTils,
@@ -38,6 +39,7 @@ export default async function TilPage() {
       tags,
       excerpt: summarize(til.content, 240),
       snippet: firstCodeSnippet(til.content),
+      coverUrl: coverOf(til)?.url ?? null,
       searchText: [til.title, lexicalToPlainText(til.content), ...tags].join(' ').toLowerCase(),
     }
   })

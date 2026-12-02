@@ -5,6 +5,7 @@ import { Page } from '@/components/page'
 import { absoluteUrl } from '@/lib/utils'
 import { TilArticle } from '../_components/til-article'
 import {
+  coverOf,
   formatTilDate,
   getAdjacentTils,
   getTilBySlug,
@@ -15,6 +16,8 @@ import {
 
 type Params = { params: Promise<{ slug: string }> }
 
+const toAbsolute = (url: string) => (/^https?:\/\//.test(url) ? url : absoluteUrl(url))
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const til = await getTilBySlug(slug)
@@ -22,7 +25,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!til) return { title: 'TIL not found' }
 
   const description = summarize(til.content)
-  const ogImage = `/og?title=${encodeURIComponent(`TIL: ${til.title}`)}&description=${encodeURIComponent(description)}`
+  const cover = coverOf(til)
+  const ogImage = cover
+    ? {
+        url: toAbsolute(cover.url),
+        alt: cover.alt,
+        ...(cover.width && cover.height ? { width: cover.width, height: cover.height } : {}),
+      }
+    : {
+        url: `/og?title=${encodeURIComponent(`TIL: ${til.title}`)}&description=${encodeURIComponent(description)}`,
+      }
 
   return {
     title: `TIL: ${til.title}`,
@@ -41,7 +53,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       publishedTime: til.publishedAt ?? undefined,
       modifiedTime: til.updatedAt,
       tags: til.tags ?? undefined,
-      images: [{ url: ogImage }],
+      images: [ogImage],
     },
     twitter: {
       card: 'summary_large_image',
@@ -61,6 +73,7 @@ export default async function TilPage({ params }: Params) {
 
   const { older, newer } = await getAdjacentTils(til)
   const source = sourceOf(til)
+  const cover = coverOf(til)
   const tags = til.tags ?? []
   const updated = wasMeaningfullyUpdated(til)
   const url = absoluteUrl(`/til/${slug}`)
@@ -74,6 +87,7 @@ export default async function TilPage({ params }: Params) {
     dateModified: til.updatedAt,
     author: { '@type': 'Person', name: 'Tushar Gaurav', url: absoluteUrl('/about') },
     url,
+    ...(cover ? { image: toAbsolute(cover.url) } : {}),
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     isPartOf: { '@type': 'CollectionPage', name: 'TIL', url: absoluteUrl('/til') },
     ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
@@ -90,6 +104,7 @@ export default async function TilPage({ params }: Params) {
       <TilArticle
         slug={slug}
         title={til.title}
+        cover={cover}
         content={til.content as unknown as SerializedEditorState}
         publishedAt={til.publishedAt}
         publishedLabel={formatTilDate(til.publishedAt)}

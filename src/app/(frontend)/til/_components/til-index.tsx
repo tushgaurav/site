@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,8 @@ export type TilEntry = {
   tags: string[]
   excerpt: string
   snippet: CodeSnippet | null
+  /** Shown in place of the code teaser when set. */
+  coverUrl: string | null
   /** Lowercased title + body + tags. */
   searchText: string
 }
@@ -26,6 +29,11 @@ export type TilEntry = {
 const PAGE_SIZE = 12
 const VISIBLE_TAGS = 10
 const TAGS_PER_CARD = 2
+
+/** Tags keep their admin capitalization, so compare them case-insensitively. */
+function sameTag(a: string | null, b: string) {
+  return a !== null && a.toLowerCase() === b.toLowerCase()
+}
 
 function syncUrl(query: string, tag: string | null) {
   const params = new URLSearchParams()
@@ -76,7 +84,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   }
 
   const toggleTag = (tag: string) => {
-    const next = activeTag === tag ? null : tag
+    const next = sameTag(activeTag, tag) ? null : tag
     setActiveTag(next)
     setVisibleCount(PAGE_SIZE)
     syncUrl(query, next)
@@ -90,17 +98,24 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   }
 
   const tags = useMemo(() => {
-    const counts = new Map<string, number>()
+    // Keyed by lowercase so "Linux" on one note and "linux" on another are a single filter.
+    const counts = new Map<string, [label: string, count: number]>()
     for (const entry of entries) {
-      for (const tag of entry.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+      for (const tag of entry.tags) {
+        const key = tag.toLowerCase()
+        const existing = counts.get(key)
+        counts.set(key, [existing?.[0] ?? tag, (existing?.[1] ?? 0) + 1])
+      }
     }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    return Array.from(counts.values()).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }),
+    )
   }, [entries])
 
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return entries.filter((entry) => {
-      if (activeTag && !entry.tags.includes(activeTag)) return false
+      if (activeTag && !entry.tags.some((tag) => sameTag(activeTag, tag))) return false
       return terms.every((term) => entry.searchText.includes(term))
     })
   }, [entries, query, activeTag])
@@ -111,7 +126,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   // Keep the active tag visible even when it falls outside the collapsed set.
   const visibleTags = showAllTags
     ? tags
-    : tags.filter(([tag], index) => index < VISIBLE_TAGS || tag === activeTag)
+    : tags.filter(([tag], index) => index < VISIBLE_TAGS || sameTag(activeTag, tag))
   const hiddenTagCount = tags.length - visibleTags.length
 
   return (
@@ -162,7 +177,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
         {tags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by tag">
             {visibleTags.map(([tag, count]) => {
-              const active = activeTag === tag
+              const active = sameTag(activeTag, tag)
               return (
                 <button
                   key={tag}
@@ -256,8 +271,8 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
         </div>
       ) : (
         <>
-          {/* Each card spans four rows (meta, title, excerpt, code) and subgrids them, so
-              titles, excerpts and code teasers line up across every card in a row. */}
+          {/* Each card spans four rows (meta, title, excerpt, visual) and subgrids them, so
+              titles, excerpts and cover/code previews line up across every card in a row. */}
           <ul className="mt-6 grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((entry, index) => (
               // Cards past the fold are hidden, not unrendered, so crawlers still see them.
@@ -301,6 +316,8 @@ function TilCard({
 }) {
   const shownTags = entry.tags.slice(0, TAGS_PER_CARD)
   const extraTags = entry.tags.length - shownTags.length
+  // A cover wins over the code teaser: it's the picture the note was given on purpose.
+  const hasVisual = Boolean(entry.coverUrl || entry.snippet)
 
   return (
     <article
@@ -327,11 +344,11 @@ function TilCard({
                   key={tag}
                   type="button"
                   onClick={() => onTagClick(tag)}
-                  aria-pressed={activeTag === tag}
-                  aria-label={`${activeTag === tag ? 'Stop filtering by' : 'Filter by'} tag ${tag}`}
+                  aria-pressed={sameTag(activeTag, tag)}
+                  aria-label={`${sameTag(activeTag, tag) ? 'Stop filtering by' : 'Filter by'} tag ${tag}`}
                   className={cn(
                     'cursor-pointer truncate transition-colors hover:text-foreground',
-                    activeTag === tag && 'text-foreground',
+                    sameTag(activeTag, tag) && 'text-foreground',
                   )}
                 >
                   <span className="text-muted-foreground/50">#</span>
@@ -353,13 +370,13 @@ function TilCard({
         </Link>
       </h3>
 
-      {/* Without code, the excerpt takes the code row too instead of stretching the excerpt row. */}
-      <div className={cn('min-w-0 pt-2', !entry.snippet && 'row-span-2')}>
+      {/* Without a visual, the excerpt takes that row too instead of stretching the excerpt row. */}
+      <div className={cn('min-w-0 pt-2', !hasVisual && 'row-span-2')}>
         {entry.excerpt && (
           <p
             className={cn(
               'text-sm leading-relaxed text-muted-foreground',
-              entry.snippet ? 'line-clamp-2' : 'line-clamp-6',
+              hasVisual ? 'line-clamp-2' : 'line-clamp-6',
             )}
           >
             {entry.excerpt}
@@ -367,10 +384,25 @@ function TilCard({
         )}
       </div>
 
-      {entry.snippet && (
+      {entry.coverUrl ? (
         <div className="min-w-0 pt-4">
-          <CodeTeaser {...entry.snippet} />
+          <div className="relative aspect-[2/1] overflow-hidden rounded-lg border border-border/70 bg-muted/40 transition-colors duration-200 group-hover:border-border">
+            {/* Decorative here: the title link right above already names the note. */}
+            <Image
+              src={entry.coverUrl}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-[1.02]"
+            />
+          </div>
         </div>
+      ) : (
+        entry.snippet && (
+          <div className="min-w-0 pt-4">
+            <CodeTeaser {...entry.snippet} />
+          </div>
+        )
       )}
     </article>
   )

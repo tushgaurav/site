@@ -1,6 +1,6 @@
 import RSS from 'rss'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
-import { getPublishedTils, sourceOf } from '../_lib/til'
+import { coverOf, getPublishedTils, sourceOf } from '../_lib/til'
 import { SITE_URL, escapeHtml, tilToFeedHtml } from '../_lib/feed-html'
 
 export async function GET() {
@@ -24,7 +24,14 @@ export async function GET() {
     const url = `${SITE_URL}/til/${til.slug}`
     const source = sourceOf(til)
 
+    const cover = coverOf(til)
+
     let html = tilToFeedHtml(til.content as unknown as SerializedEditorState)
+
+    if (cover) {
+      const src = cover.url.startsWith('/') ? `${SITE_URL}${cover.url}` : cover.url
+      html = `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(cover.alt)}" /></p>${html}`
+    }
 
     if (source) {
       html += `<p><em>Learned from <a href="${escapeHtml(source.url)}">${escapeHtml(source.label)}</a>.</em></p>`

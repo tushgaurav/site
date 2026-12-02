@@ -1,7 +1,9 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import { cn } from '@/lib/utils'
+import type { TilCover } from '../_lib/til'
 import { TilBody } from './til-body'
 
 type Neighbour = { slug: string; title: string }
@@ -9,6 +11,7 @@ type Neighbour = { slug: string; title: string }
 export type TilArticleProps = {
   slug: string
   title: string
+  cover?: TilCover | null
   content: SerializedEditorState
   publishedAt: string
   /** Only passed when the note changed meaningfully after publishing. */
@@ -25,6 +28,7 @@ export type TilArticleProps = {
 export function TilArticle({
   slug,
   title,
+  cover,
   content,
   publishedAt,
   updatedAt,
@@ -67,6 +71,8 @@ export function TilArticle({
         </h1>
       </header>
 
+      {cover && <Cover {...cover} />}
+
       <TilBody data={content} className="mt-8 sm:prose-lg" />
 
       {(source || tags.length > 0) && (
@@ -103,14 +109,17 @@ export function TilArticle({
               <span className="w-28 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 Tagged
               </span>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm">
+              {/* Same pill as the filters on /til, which is where each one leads. */}
+              <ul className="flex flex-wrap gap-2">
                 {tags.map((tag) => (
-                  <li key={tag}>
+                  <li key={tag} className="flex">
                     <Link
                       href={`/til?tag=${encodeURIComponent(tag)}`}
-                      className="text-muted-foreground transition-colors hover:text-foreground"
+                      className={cn(
+                        'inline-flex items-center rounded-full border border-border bg-card/50 px-3 py-1 font-mono text-xs text-muted-foreground',
+                        'transition-[color,border-color,transform] duration-150 ease-out hover:border-foreground/40 hover:text-foreground active:scale-[0.97]',
+                      )}
                     >
-                      <span className="text-muted-foreground/50">#</span>
                       {tag}
                     </Link>
                   </li>
@@ -132,6 +141,39 @@ export function TilArticle({
         </nav>
       )}
     </article>
+  )
+}
+
+/** The article column is max-w-3xl (48rem), so the image never needs to be wider than that. */
+const COVER_SIZES = '(min-width: 48rem) 48rem, 100vw'
+
+/**
+ * Keeps the image's own shape so screenshots aren't cropped, but caps very
+ * tall ones so the note doesn't start a full screen below the title.
+ */
+function Cover({ url, alt, width, height }: TilCover) {
+  const frame = 'mt-8 overflow-hidden rounded-xl border border-border bg-muted/40'
+
+  if (width && height) {
+    return (
+      <figure className={frame}>
+        <Image
+          src={url}
+          alt={alt}
+          width={width}
+          height={height}
+          sizes={COVER_SIZES}
+          preload
+          className="h-auto max-h-[32rem] w-full object-cover"
+        />
+      </figure>
+    )
+  }
+
+  return (
+    <figure className={cn(frame, 'relative aspect-video')}>
+      <Image src={url} alt={alt} fill sizes={COVER_SIZES} preload className="object-cover" />
+    </figure>
   )
 }
 

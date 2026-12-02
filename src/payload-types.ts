@@ -344,9 +344,6 @@ export interface Til {
    * Usually "How to …". Write it as the thing you would search for next time.
    */
   title: string;
-  /**
-   * Generated from the title when left empty.
-   */
   slug: string;
   status: 'draft' | 'published';
   /**
@@ -354,9 +351,13 @@ export interface Til {
    */
   publishedAt?: string | null;
   /**
-   * Lowercase, short: linux, git, css…
+   * Short, written the way they should show up: Linux, Git, CSS…
    */
   tags?: string[] | null;
+  /**
+   * Optional. Shown above the note, on its card, and as the link preview.
+   */
+  coverImage?: (number | null) | Media;
   content: {
     root: {
       type: string;
@@ -616,6 +617,7 @@ export interface TilsSelect<T extends boolean = true> {
   status?: T;
   publishedAt?: T;
   tags?: T;
+  coverImage?: T;
   content?: T;
   source?:
     | T
