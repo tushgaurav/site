@@ -8,7 +8,7 @@ import { Page, PageTitle } from '@/components/page'
 import WritingIndex, { type WritingArticle } from './_components/writing-index'
 
 export const metadata: Metadata = {
-  title: 'Writing',
+  title: 'Articles',
   description:
     'Essays, tutorials, and field notes on software, Linux, and the web by Tushar Gaurav. Search the full library or browse by topic and tag.',
 }
@@ -49,7 +49,7 @@ export default async function WritingPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
           The Library
         </p>
-        <PageTitle className="mt-2 mb-3">Writing</PageTitle>
+        <PageTitle className="mt-2 mb-3">Articles</PageTitle>
         <p className="max-w-2xl text-muted-foreground">
           {articles.length} {articles.length === 1 ? 'piece' : 'pieces'} on software, Linux, and
           the web &mdash; searchable, and filterable by topic or tag. For a chronological view,
