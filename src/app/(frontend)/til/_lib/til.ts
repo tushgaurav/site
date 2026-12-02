@@ -1,6 +1,6 @@
-import { getPayload, type Where } from 'payload'
-import config from '@/payload.config'
+import type { Where } from 'payload'
 import type { Til } from '@/payload-types'
+import { queryPayload } from '@/lib/payload'
 
 /**
  * Dates are formatted on the server in a fixed zone so a note written late at
@@ -16,31 +16,29 @@ const published: Where = {
   publishedAt: { exists: true },
 }
 
-async function payloadClient() {
-  return getPayload({ config: await config })
-}
-
 export async function getPublishedTils() {
-  const payload = await payloadClient()
-  const { docs } = await payload.find({
-    collection: 'tils',
-    where: published,
-    sort: '-publishedAt',
-    limit: 0,
-    pagination: false,
-    depth: 1,
-  })
+  const { docs } = await queryPayload((payload) =>
+    payload.find({
+      collection: 'tils',
+      where: published,
+      sort: '-publishedAt',
+      limit: 0,
+      pagination: false,
+      depth: 1,
+    }),
+  )
   return docs
 }
 
 export async function getTilBySlug(slug: string) {
-  const payload = await payloadClient()
-  const { docs } = await payload.find({
-    collection: 'tils',
-    where: { and: [published, { slug: { equals: slug } }] },
-    limit: 1,
-    depth: 1,
-  })
+  const { docs } = await queryPayload((payload) =>
+    payload.find({
+      collection: 'tils',
+      where: { and: [published, { slug: { equals: slug } }] },
+      limit: 1,
+      depth: 1,
+    }),
+  )
   return docs[0] ?? null
 }
 
@@ -50,25 +48,27 @@ type Neighbour = Pick<Til, 'slug' | 'title'>
 export async function getAdjacentTils(til: Til) {
   if (!til.publishedAt) return { older: null, newer: null }
 
-  const payload = await payloadClient()
+  const publishedAt = til.publishedAt
   const select = { slug: true, title: true } as const
 
-  const [older, newer] = await Promise.all([
-    payload.find({
-      collection: 'tils',
-      where: { and: [published, { publishedAt: { less_than: til.publishedAt } }] },
-      sort: '-publishedAt',
-      limit: 1,
-      select,
-    }),
-    payload.find({
-      collection: 'tils',
-      where: { and: [published, { publishedAt: { greater_than: til.publishedAt } }] },
-      sort: 'publishedAt',
-      limit: 1,
-      select,
-    }),
-  ])
+  const [older, newer] = await queryPayload((payload) =>
+    Promise.all([
+      payload.find({
+        collection: 'tils',
+        where: { and: [published, { publishedAt: { less_than: publishedAt } }] },
+        sort: '-publishedAt',
+        limit: 1,
+        select,
+      }),
+      payload.find({
+        collection: 'tils',
+        where: { and: [published, { publishedAt: { greater_than: publishedAt } }] },
+        sort: 'publishedAt',
+        limit: 1,
+        select,
+      }),
+    ]),
+  )
 
   return {
     older: (older.docs[0] as Neighbour | undefined) ?? null,
