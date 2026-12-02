@@ -12,7 +12,7 @@ type Props = {
 
 // Muted, near-monochrome palette driven by CSS variables so it follows the
 // site theme in both light and dark mode (see globals.css --code-* tokens).
-const quietTheme: PrismTheme = {
+export const quietTheme: PrismTheme = {
   plain: {
     color: 'var(--code-plain)',
     backgroundColor: 'transparent',

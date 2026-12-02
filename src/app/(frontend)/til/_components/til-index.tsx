@@ -1,28 +1,31 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { CollapsibleBody } from './collapsible-body'
+import type { CodeSnippet } from '../_lib/til'
+import { CodeTeaser } from './code-teaser'
 
 export type TilEntry = {
   id: number
   slug: string
   title: string
   isoDate: string
-  /** e.g. "Nov 27", already formatted in the site's time zone. */
+  /** e.g. "Nov 27, 2026", already formatted in the site's time zone. */
   dateLabel: string
-  year: string
   tags: string[]
-  source: { url: string; host: string; label: string } | null
+  excerpt: string
+  snippet: CodeSnippet | null
   /** Lowercased title + body + tags. */
   searchText: string
-  body: ReactNode
 }
 
-const VISIBLE_TAGS = 14
+/** Cards shown before "Show more". Divisible by 2 and 3 so the last row is always full. */
+const PAGE_SIZE = 12
+const VISIBLE_TAGS = 10
+const TAGS_PER_CARD = 2
 
 function syncUrl(query: string, tag: string | null) {
   const params = new URLSearchParams()
@@ -41,10 +44,11 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   const [query, setQuery] = useState('')
   const [activeTag, setActiveTag] = useState<string | null>(null)
   const [showAllTags, setShowAllTags] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Filters are read from the URL after mount rather than with useSearchParams,
-  // so the full list stays in the statically rendered HTML.
+  // so every card stays in the statically rendered HTML.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const q = params.get('q')
@@ -67,18 +71,21 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
 
   const updateQuery = (value: string) => {
     setQuery(value)
+    setVisibleCount(PAGE_SIZE)
     syncUrl(value, activeTag)
   }
 
   const toggleTag = (tag: string) => {
     const next = activeTag === tag ? null : tag
     setActiveTag(next)
+    setVisibleCount(PAGE_SIZE)
     syncUrl(query, next)
   }
 
   const clearAll = () => {
     setQuery('')
     setActiveTag(null)
+    setVisibleCount(PAGE_SIZE)
     syncUrl('', null)
   }
 
@@ -98,17 +105,8 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
     })
   }, [entries, query, activeTag])
 
-  const years = useMemo(() => {
-    const groups = new Map<string, TilEntry[]>()
-    for (const entry of filtered) {
-      const group = groups.get(entry.year)
-      if (group) group.push(entry)
-      else groups.set(entry.year, [entry])
-    }
-    return Array.from(groups.entries())
-  }, [filtered])
-
   const isFiltering = Boolean(query.trim() || activeTag)
+  const remaining = filtered.length - visibleCount
 
   // Keep the active tag visible even when it falls outside the collapsed set.
   const visibleTags = showAllTags
@@ -117,10 +115,9 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
   const hiddenTagCount = tags.length - visibleTags.length
 
   return (
-    // 5.5rem date gutter + 2.5rem gap + 48rem note column: the year rules end where the notes do.
-    <div className="mt-10 max-w-[56rem]">
-      <div className="flex flex-col gap-5">
-        <div className="relative w-full max-w-md">
+    <div className="mt-10">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+        <div className="relative w-full shrink-0 sm:max-w-sm lg:w-80">
           <Search
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -195,7 +192,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
                 </button>
               )
             })}
-            {(hiddenTagCount > 0 || showAllTags) && tags.length > VISIBLE_TAGS && (
+            {tags.length > VISIBLE_TAGS && (hiddenTagCount > 0 || showAllTags) && (
               <button
                 type="button"
                 onClick={() => setShowAllTags((value) => !value)}
@@ -220,13 +217,13 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
           {activeTag && (
             <>
               {' '}
-              tagged <span className="text-foreground normal-case">#{activeTag}</span>
+              tagged <span className="normal-case text-foreground">#{activeTag}</span>
             </>
           )}
           {query.trim() && (
             <>
               {' '}
-              matching <span className="text-foreground normal-case">“{query.trim()}”</span>
+              matching <span className="normal-case text-foreground">“{query.trim()}”</span>
             </>
           )}
         </p>
@@ -243,7 +240,7 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-24 text-center">
+        <div className="mt-6 rounded-xl border border-dashed border-border py-24 text-center">
           <p className="text-lg font-medium">Haven&apos;t learned that one yet.</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Try another search, or{' '}
@@ -258,44 +255,42 @@ export default function TilIndex({ entries }: { entries: TilEntry[] }) {
           </p>
         </div>
       ) : (
-        <div>
-        {years.map(([year, notes]) => (
-          <section
-            key={year}
-            aria-labelledby={`til-year-${year}`}
-            className="mt-16 first:mt-8"
-          >
-            <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
-              <h2
-                id={`til-year-${year}`}
-                className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl"
+        <>
+          {/* Each card spans four rows (meta, title, excerpt, code) and subgrids them, so
+              titles, excerpts and code teasers line up across every card in a row. */}
+          <ul className="mt-6 grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((entry, index) => (
+              // Cards past the fold are hidden, not unrendered, so crawlers still see them.
+              <li
+                key={entry.slug}
+                className={cn(
+                  'row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0',
+                  index >= visibleCount && 'hidden',
+                )}
               >
-                {year}
-              </h2>
-              <span className="pb-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                {notes.length} {notes.length === 1 ? 'note' : 'notes'}
-              </span>
-            </div>
+                <TilCard entry={entry} activeTag={activeTag} onTagClick={toggleTag} />
+              </li>
+            ))}
+          </ul>
 
-            <div className="divide-y divide-border/70">
-              {notes.map((entry) => (
-                <TilRow
-                  key={entry.slug}
-                  entry={entry}
-                  activeTag={activeTag}
-                  onTagClick={toggleTag}
-                />
-              ))}
+          {remaining > 0 && (
+            <div className="mt-10 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                className="cursor-pointer rounded-full border border-border px-5 py-2 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-[color,border-color,transform] duration-150 ease-out hover:border-foreground/40 hover:text-foreground active:scale-[0.97]"
+              >
+                Show more · {remaining} left
+              </button>
             </div>
-          </section>
-        ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   )
 }
 
-function TilRow({
+function TilCard({
   entry,
   activeTag,
   onTagClick,
@@ -304,73 +299,79 @@ function TilRow({
   activeTag: string | null
   onTagClick: (tag: string) => void
 }) {
-  const href = `/til/${entry.slug}`
+  const shownTags = entry.tags.slice(0, TAGS_PER_CARD)
+  const extraTags = entry.tags.length - shownTags.length
 
   return (
     <article
       id={entry.slug}
-      className="grid scroll-mt-24 gap-x-10 gap-y-2 py-10 sm:grid-cols-[5.5rem_minmax(0,1fr)]"
+      className={cn(
+        'group relative row-span-4 grid min-w-0 scroll-mt-24 grid-rows-subgrid gap-y-0 rounded-xl border border-border bg-card/50 p-5',
+        'transition-[border-color,background-color,transform] duration-200 ease-out',
+        'hover:border-foreground/25 hover:bg-card has-[a:active]:scale-[0.99]',
+      )}
     >
-      <div className="sm:pt-[0.4rem]">
-        <time
-          dateTime={entry.isoDate}
-          className="font-mono text-xs uppercase tracking-wider text-muted-foreground tabular-nums"
-        >
+      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+        <time dateTime={entry.isoDate} className="shrink-0 tabular-nums">
           {entry.dateLabel}
         </time>
-      </div>
-
-      <div className="min-w-0 max-w-3xl">
-        <h3 className="text-xl font-semibold leading-snug tracking-tight sm:text-[1.375rem]">
-          <Link
-            href={href}
-            className="decoration-foreground/25 decoration-1 underline-offset-[6px] transition-[text-decoration-color] duration-150 hover:underline hover:decoration-foreground/60"
-          >
-            {entry.title}
-          </Link>
-        </h3>
-
-        <div className="mt-4">
-          <CollapsibleBody label={entry.title}>{entry.body}</CollapsibleBody>
-        </div>
-
-        {(entry.tags.length > 0 || entry.source) && (
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-muted-foreground">
-            {entry.tags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => onTagClick(tag)}
-                aria-pressed={activeTag === tag}
-                aria-label={`${activeTag === tag ? 'Stop filtering by' : 'Filter by'} tag ${tag}`}
-                className={cn(
-                  'cursor-pointer transition-colors hover:text-foreground',
-                  activeTag === tag && 'text-foreground',
-                )}
-              >
-                <span className="text-muted-foreground/50">#</span>
-                {tag}
-              </button>
-            ))}
-
-            {entry.source && (
-              <a
-                href={entry.source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group/source inline-flex min-w-0 items-center gap-1 transition-colors hover:text-foreground"
-              >
-                <span className="text-muted-foreground/50">via</span>
-                <span className="truncate">{entry.source.label}</span>
-                <ArrowUpRight
-                  aria-hidden
-                  className="h-3 w-3 shrink-0 transition-transform duration-150 ease-out group-hover/source:-translate-y-px group-hover/source:translate-x-px"
-                />
-              </a>
-            )}
-          </div>
+        {shownTags.length > 0 && (
+          <>
+            <span aria-hidden className="text-muted-foreground/40">
+              ·
+            </span>
+            {/* Above the stretched link so tags stay clickable as filters. */}
+            <span className="relative z-10 flex min-w-0 items-center gap-2 normal-case">
+              {shownTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => onTagClick(tag)}
+                  aria-pressed={activeTag === tag}
+                  aria-label={`${activeTag === tag ? 'Stop filtering by' : 'Filter by'} tag ${tag}`}
+                  className={cn(
+                    'cursor-pointer truncate transition-colors hover:text-foreground',
+                    activeTag === tag && 'text-foreground',
+                  )}
+                >
+                  <span className="text-muted-foreground/50">#</span>
+                  {tag}
+                </button>
+              ))}
+              {extraTags > 0 && <span className="text-muted-foreground/60">+{extraTags}</span>}
+            </span>
+          </>
         )}
       </div>
+
+      <h3 className="pt-3 text-lg font-semibold leading-snug tracking-tight text-balance">
+        <Link
+          href={`/til/${entry.slug}`}
+          className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring/60"
+        >
+          {entry.title}
+        </Link>
+      </h3>
+
+      {/* Without code, the excerpt takes the code row too instead of stretching the excerpt row. */}
+      <div className={cn('min-w-0 pt-2', !entry.snippet && 'row-span-2')}>
+        {entry.excerpt && (
+          <p
+            className={cn(
+              'text-sm leading-relaxed text-muted-foreground',
+              entry.snippet ? 'line-clamp-2' : 'line-clamp-6',
+            )}
+          >
+            {entry.excerpt}
+          </p>
+        )}
+      </div>
+
+      {entry.snippet && (
+        <div className="min-w-0 pt-4">
+          <CodeTeaser {...entry.snippet} />
+        </div>
+      )}
     </article>
   )
 }

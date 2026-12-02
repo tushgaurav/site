@@ -59,11 +59,6 @@ const exclusivesLinks = [
     href: '/quotes',
     description: 'A collection of words worth keeping, served one at a time.',
   },
-  {
-    title: 'TIL',
-    href: '/til',
-    description: 'Today I Learned: short notes on fixes, commands, and small discoveries.',
-  },
 ]
 
 const mobileNavLinks = [
@@ -178,6 +173,12 @@ export default function Navbar() {
               <NavigationMenuItem>
                 <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
                   <Link href="/writing">Writing</Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/til">TIL</Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
 

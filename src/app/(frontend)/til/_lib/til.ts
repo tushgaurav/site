@@ -76,17 +76,13 @@ export async function getAdjacentTils(til: Til) {
   }
 }
 
-export function formatTilDate(date: string, style: 'short' | 'long' = 'long') {
+export function formatTilDate(date: string) {
   return new Date(date).toLocaleDateString('en-US', {
     timeZone: SITE_TIME_ZONE,
     month: 'short',
     day: 'numeric',
-    ...(style === 'long' ? { year: 'numeric' } : {}),
+    year: 'numeric',
   })
-}
-
-export function tilYear(date: string) {
-  return new Date(date).toLocaleDateString('en-US', { timeZone: SITE_TIME_ZONE, year: 'numeric' })
 }
 
 /** Only call it an update when the edit came well after publishing, not a quick typo fix. */
@@ -113,7 +109,43 @@ type LexicalNode = {
   type?: string
   text?: string
   children?: LexicalNode[]
-  fields?: { code?: string }
+  fields?: { blockType?: string; code?: string; language?: string; filename?: string }
+}
+
+export type CodeSnippet = {
+  code: string
+  language: string | null
+  filename: string | null
+  /** True when the block had more lines than the snippet shows. */
+  truncated: boolean
+}
+
+/** The opening lines of the note's first code block, used as the card teaser. */
+export function firstCodeSnippet(
+  content: Til['content'] | null | undefined,
+  maxLines = 5,
+): CodeSnippet | null {
+  const find = (node: LexicalNode): LexicalNode['fields'] | null => {
+    if (node.type === 'block' && node.fields?.blockType === 'code' && node.fields.code?.trim()) {
+      return node.fields
+    }
+    for (const child of node.children ?? []) {
+      const found = find(child)
+      if (found) return found
+    }
+    return null
+  }
+
+  const block = content?.root ? find(content.root as LexicalNode) : null
+  if (!block?.code) return null
+
+  const lines = block.code.replace(/\s+$/, '').split('\n')
+  return {
+    code: lines.slice(0, maxLines).join('\n'),
+    language: block.language && block.language !== 'other' ? block.language : null,
+    filename: block.filename?.trim() || null,
+    truncated: lines.length > maxLines,
+  }
 }
 
 const BLOCK_NODES = new Set(['paragraph', 'heading', 'listitem', 'quote', 'block'])
