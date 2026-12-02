@@ -1,11 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Search, X } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { ArrowUpDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { categoryLabel } from '@/lib/taxonomy'
 
@@ -14,29 +12,255 @@ export type IndexedArticle = {
   title: string
   excerpt: string | null
   publishedAt: string | null
+  /** e.g. "5 July 2026", formatted on the server so it can't shift with the reader's time zone. */
+  dateLabel: string | null
   readingTime: number | null
   categories: string[]
   tags: string[]
   image: { url: string; alt: string } | null
 }
 
-function buildUrl(query: string, tag: string | null, category: string | null) {
-  const params = new URLSearchParams()
-  if (query) params.set('q', query)
-  if (tag) params.set('tag', tag)
-  if (category) params.set('category', category)
-  const qs = params.toString()
-  return qs ? `/articles?${qs}` : '/articles'
+type Sort = 'newest' | 'oldest'
+
+type Filters = {
+  query: string
+  category: string | null
+  tag: string | null
+  sort: Sort
 }
 
-function FilterPill({
-  label,
+const DEFAULT_FILTERS: Filters = { query: '', category: null, tag: null, sort: 'newest' }
+
+/** Tags keep their admin capitalization, so compare them case-insensitively. */
+function sameTag(a: string | null, b: string) {
+  return a !== null && a.toLowerCase() === b.toLowerCase()
+}
+
+function syncUrl({ query, category, tag, sort }: Filters) {
+  const params = new URLSearchParams()
+  if (query.trim()) params.set('q', query.trim())
+  if (category) params.set('category', category)
+  if (tag) params.set('tag', tag)
+  if (sort === 'oldest') params.set('sort', 'oldest')
+  const qs = params.toString()
+  window.history.replaceState(null, '', qs ? `/articles?${qs}` : '/articles')
+}
+
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
+export default function ArticlesIndex({ articles }: { articles: IndexedArticle[] }) {
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Filters are read from the URL after mount rather than with useSearchParams,
+  // so every card stays in the statically rendered HTML.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const query = params.get('q') ?? ''
+    setFilters({
+      query,
+      category: params.get('category'),
+      tag: params.get('tag'),
+      sort: params.get('sort') === 'oldest' ? 'oldest' : 'newest',
+    })
+    if (query) setSearchOpen(true)
+  }, [])
+
+  // "/" opens search from anywhere on the page.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target)) return
+      event.preventDefault()
+      setSearchOpen(true)
+      inputRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const update = (patch: Partial<Filters>) => {
+    const next = { ...filters, ...patch }
+    setFilters(next)
+    syncUrl(next)
+  }
+
+  const closeSearch = () => {
+    setSearchOpen(false)
+    if (filters.query) update({ query: '' })
+  }
+
+  const clearAll = () => {
+    setSearchOpen(false)
+    update({ query: '', category: null, tag: null })
+  }
+
+  const categories = useMemo(
+    () => Array.from(new Set(articles.flatMap((article) => article.categories))).sort(),
+    [articles],
+  )
+
+  const visible = useMemo(() => {
+    const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+
+    const matches = articles.filter((article) => {
+      if (filters.category && !article.categories.includes(filters.category)) return false
+      if (filters.tag && !article.tags.some((tag) => sameTag(filters.tag, tag))) return false
+      if (terms.length === 0) return true
+
+      const haystack = [article.title, article.excerpt ?? '', ...article.tags]
+        .join(' ')
+        .toLowerCase()
+      return terms.every((term) => haystack.includes(term))
+    })
+
+    // The server hands them over newest first.
+    return filters.sort === 'oldest' ? matches.reverse() : matches
+  }, [articles, filters])
+
+  const query = filters.query.trim()
+  const isNarrowed = Boolean(query || filters.tag)
+
+  return (
+    <div className="mt-6">
+      <div className="flex items-center gap-4 border-b border-border">
+        <div className="min-w-0 flex-1">
+          {searchOpen ? (
+            <label className="flex items-center gap-2.5 py-3">
+              <span className="sr-only">Search articles</span>
+              <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                ref={inputRef}
+                autoFocus
+                type="search"
+                value={filters.query}
+                onChange={(event) => update({ query: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') closeSearch()
+                }}
+                placeholder={
+                  filters.category
+                    ? `Search ${categoryLabel(filters.category)}`
+                    : 'Search articles'
+                }
+                autoComplete="off"
+                spellCheck={false}
+                className="h-6 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:appearance-none"
+              />
+            </label>
+          ) : (
+            <div
+              role="group"
+              aria-label="Filter by topic"
+              className="flex gap-6 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <Tab active={filters.category === null} onClick={() => update({ category: null })}>
+                All
+              </Tab>
+              {categories.map((category) => (
+                <Tab
+                  key={category}
+                  active={filters.category === category}
+                  onClick={() => update({ category })}
+                >
+                  {categoryLabel(category)}
+                </Tab>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="-mr-2 flex shrink-0 items-center gap-1">
+          <IconButton
+            label={searchOpen ? 'Close search' : 'Search articles'}
+            onClick={searchOpen ? closeSearch : () => setSearchOpen(true)}
+          >
+            {searchOpen ? <X aria-hidden /> : <Search aria-hidden />}
+          </IconButton>
+          <IconButton
+            label={filters.sort === 'newest' ? 'Sorted newest first' : 'Sorted oldest first'}
+            active={filters.sort === 'oldest'}
+            onClick={() => update({ sort: filters.sort === 'newest' ? 'oldest' : 'newest' })}
+          >
+            <ArrowUpDown aria-hidden />
+          </IconButton>
+        </div>
+      </div>
+
+      <div
+        aria-live="polite"
+        className={cn(
+          'mt-4 flex items-baseline justify-between gap-4 text-sm text-muted-foreground',
+          !isNarrowed && 'sr-only',
+        )}
+      >
+        <p>
+          {visible.length} {visible.length === 1 ? 'article' : 'articles'}
+          {filters.tag && (
+            <>
+              {' '}
+              tagged <span className="text-foreground">{filters.tag}</span>
+            </>
+          )}
+          {query && (
+            <>
+              {' '}
+              matching <span className="text-foreground">“{query}”</span>
+            </>
+          )}
+        </p>
+        {isNarrowed && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 transition-colors duration-150 hover:text-foreground"
+          >
+            <X aria-hidden className="size-3.5" />
+            Clear
+          </button>
+        )}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="py-24 text-center">
+          <p className="text-lg font-medium">Nothing matches that.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Try another search, or{' '}
+            <button
+              type="button"
+              onClick={clearAll}
+              className="cursor-pointer underline underline-offset-4 transition-colors duration-150 hover:text-foreground"
+            >
+              see everything
+            </button>
+            .
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((article, index) => (
+            <li key={article.slug} className="min-w-0">
+              <ArticleCard article={article} eager={index < 3} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Tab({
   active,
   onClick,
+  children,
 }: {
-  label: string
   active: boolean
   onClick: () => void
+  children: ReactNode
 }) {
   return (
     <button
@@ -44,239 +268,98 @@ function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
-        active
-          ? 'border-transparent bg-primary text-primary-foreground'
-          : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground',
+        'shrink-0 cursor-pointer whitespace-nowrap text-base leading-6 transition-colors duration-150',
+        active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
       )}
     >
-      {label}
+      {children}
     </button>
   )
 }
 
-export default function ArticlesIndex({ articles }: { articles: IndexedArticle[] }) {
-  const searchParams = useSearchParams()
-
-  const [query, setQuery] = useState(searchParams.get('q') ?? '')
-  const [activeTag, setActiveTag] = useState<string | null>(searchParams.get('tag'))
-  const [activeCategory, setActiveCategory] = useState<string | null>(
-    searchParams.get('category'),
+function IconButton({
+  label,
+  active = false,
+  onClick,
+  children,
+}: {
+  label: string
+  active?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'grid size-8 cursor-pointer place-items-center rounded-md [&_svg]:size-4',
+        'transition-[color,background-color,transform] duration-150 ease-out',
+        'hover:bg-muted/60 hover:text-foreground active:scale-[0.97]',
+        active ? 'text-foreground' : 'text-muted-foreground',
+      )}
+    >
+      {children}
+    </button>
   )
+}
 
-  const syncUrl = (q: string, tag: string | null, category: string | null) => {
-    window.history.replaceState(null, '', buildUrl(q, tag, category))
-  }
-
-  const handleQuery = (value: string) => {
-    setQuery(value)
-    syncUrl(value, activeTag, activeCategory)
-  }
-
-  const toggleTag = (tag: string) => {
-    const next = activeTag === tag ? null : tag
-    setActiveTag(next)
-    syncUrl(query, next, activeCategory)
-  }
-
-  const toggleCategory = (category: string) => {
-    const next = activeCategory === category ? null : category
-    setActiveCategory(next)
-    syncUrl(query, activeTag, next)
-  }
-
-  const clearAll = () => {
-    setQuery('')
-    setActiveTag(null)
-    setActiveCategory(null)
-    syncUrl('', null, null)
-  }
-
-  const { allTags, allCategories } = useMemo(() => {
-    const tagCounts = new Map<string, number>()
-    const categorySet = new Set<string>()
-
-    for (const article of articles) {
-      for (const tag of article.tags) {
-        tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)
-      }
-      for (const category of article.categories) {
-        categorySet.add(category)
-      }
-    }
-
-    return {
-      allTags: Array.from(tagCounts.entries())
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([tag]) => tag),
-      allCategories: Array.from(categorySet).sort(),
-    }
-  }, [articles])
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-
-    return articles.filter((article) => {
-      if (activeTag && !article.tags.includes(activeTag)) return false
-      if (activeCategory && !article.categories.includes(activeCategory)) return false
-      if (!needle) return true
-
-      const haystack = [article.title, article.excerpt ?? '', ...article.tags]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(needle)
-    })
-  }, [articles, query, activeTag, activeCategory])
-
-  const hasActiveFilters = Boolean(query.trim() || activeTag || activeCategory)
+function ArticleCard({ article, eager }: { article: IndexedArticle; eager: boolean }) {
+  const primaryCategory = article.categories[0]
 
   return (
-    <div className="mt-8">
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => handleQuery(e.target.value)}
-          placeholder="Search titles, excerpts, tags..."
-          className="pl-9"
-          aria-label="Search articles"
-        />
-      </div>
-
-      {(allCategories.length > 0 || allTags.length > 0) && (
-        <div className="mt-5 flex flex-col gap-3">
-          {allCategories.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Topics
-              </span>
-              {allCategories.map((category) => (
-                <FilterPill
-                  key={category}
-                  label={categoryLabel(category)}
-                  active={activeCategory === category}
-                  onClick={() => toggleCategory(category)}
-                />
-              ))}
-            </div>
-          )}
-
-          {allTags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Tags
-              </span>
-              {allTags.map((tag) => (
-                <FilterPill
-                  key={tag}
-                  label={tag}
-                  active={activeTag === tag}
-                  onClick={() => toggleTag(tag)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="mt-8 flex items-baseline justify-between border-b border-border pb-3">
-        <p className="text-sm text-muted-foreground">
-          {filtered.length} {filtered.length === 1 ? 'article' : 'articles'}
-          {hasActiveFilters ? ' matching' : ''}
-        </p>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearAll}
-            className="flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+    <Link
+      href={`/article/${article.slug}`}
+      className="group flex h-full flex-col rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+    >
+      <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-border/60 bg-muted/40">
+        {article.image ? (
+          // Decorative here: the title right below already names the article.
+          <Image
+            src={article.image.url}
+            alt=""
+            fill
+            loading={eager ? 'eager' : 'lazy'}
+            sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-[1.02]"
+          />
+        ) : (
+          <div
+            aria-hidden
+            className="absolute inset-0 grid place-items-center bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-center [background-size:14px_14px]"
           >
-            <X className="h-3.5 w-3.5" />
-            Clear filters
-          </button>
+            <span className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground">
+              {primaryCategory ? categoryLabel(primaryCategory) : 'Article'}
+            </span>
+          </div>
         )}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-lg font-medium">Nothing matches that.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Try a different search, or clear the filters to see everything.
-          </p>
-        </div>
-      ) : (
-        <div className="divide-y divide-border">
-          {filtered.map((article) => (
-            <article key={article.slug} className="group py-8">
-              <Link
-                href={`/article/${article.slug}`}
-                className="grid gap-5 sm:grid-cols-[1fr_200px] sm:items-start"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {article.publishedAt && (
-                      <time dateTime={article.publishedAt}>
-                        {new Date(article.publishedAt).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
-                      </time>
-                    )}
-                    {article.readingTime && (
-                      <>
-                        <span className="text-muted-foreground/40">/</span>
-                        <span>{article.readingTime} min read</span>
-                      </>
-                    )}
-                    {article.categories.length > 0 && (
-                      <>
-                        <span className="text-muted-foreground/40">/</span>
-                        <span>{article.categories.map(categoryLabel).join(', ')}</span>
-                      </>
-                    )}
-                  </div>
+      <h2 className="mt-5 text-xl font-medium leading-snug tracking-tight text-balance transition-colors duration-150 group-hover:text-foreground/70">
+        {article.title}
+      </h2>
 
-                  <h2 className="mt-2 text-xl font-semibold leading-snug transition-colors group-hover:text-muted-foreground sm:text-2xl">
-                    {article.title}
-                  </h2>
-
-                  {article.excerpt && (
-                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground line-clamp-2">
-                      {article.excerpt}
-                    </p>
-                  )}
-
-                  {article.tags.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {article.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {article.image && (
-                  <div className="relative hidden h-32 overflow-hidden rounded-lg sm:block">
-                    <Image
-                      src={article.image.url}
-                      alt={article.image.alt}
-                      fill
-                      sizes="200px"
-                      className="object-cover grayscale contrast-90 brightness-80 opacity-90 transition-all duration-300 group-hover:grayscale-0 group-hover:opacity-100 group-hover:brightness-100"
-                    />
-                  </div>
-                )}
-              </Link>
-            </article>
-          ))}
-        </div>
+      {article.excerpt && (
+        <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-muted-foreground">
+          {article.excerpt}
+        </p>
       )}
-    </div>
+
+      {(article.dateLabel || article.readingTime) && (
+        <p className="mt-auto flex items-center gap-2 pt-6 text-sm text-muted-foreground">
+          {article.dateLabel && (
+            <time dateTime={article.publishedAt ?? undefined}>{article.dateLabel}</time>
+          )}
+          {article.dateLabel && article.readingTime ? (
+            <span aria-hidden className="text-muted-foreground/50">
+              ·
+            </span>
+          ) : null}
+          {article.readingTime ? <span>{article.readingTime} min read</span> : null}
+        </p>
+      )}
+    </Link>
   )
 }
