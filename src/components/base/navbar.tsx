@@ -62,7 +62,7 @@ const exclusivesLinks = [
 ]
 
 const mobileNavLinks = [
-  { href: '/writing', label: 'Writing' },
+  { href: '/articles', label: 'Articles' },
   { href: '/til', label: 'TIL' },
   { href: '/archive', label: 'Archive' },
   { href: '/quotes', label: 'Quotes' },
@@ -172,7 +172,7 @@ export default function Navbar() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/writing">Writing</Link>
+                  <Link href="/articles">Articles</Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
 

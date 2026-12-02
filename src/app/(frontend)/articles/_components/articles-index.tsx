@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { categoryLabel } from '@/lib/taxonomy'
 
-export type WritingArticle = {
+export type IndexedArticle = {
   slug: string
   title: string
   excerpt: string | null
@@ -26,7 +26,7 @@ function buildUrl(query: string, tag: string | null, category: string | null) {
   if (tag) params.set('tag', tag)
   if (category) params.set('category', category)
   const qs = params.toString()
-  return qs ? `/writing?${qs}` : '/writing'
+  return qs ? `/articles?${qs}` : '/articles'
 }
 
 function FilterPill({
@@ -55,7 +55,7 @@ function FilterPill({
   )
 }
 
-export default function WritingIndex({ articles }: { articles: WritingArticle[] }) {
+export default function ArticlesIndex({ articles }: { articles: IndexedArticle[] }) {
   const searchParams = useSearchParams()
 
   const [query, setQuery] = useState(searchParams.get('q') ?? '')

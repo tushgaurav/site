@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.8,
         },
         {
-            url: 'https://www.tushgaurav.com/writing',
+            url: 'https://www.tushgaurav.com/articles',
             lastModified: new Date(),
             changeFrequency: 'weekly',
             priority: 0.9,

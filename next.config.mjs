@@ -29,6 +29,15 @@ const nextConfig = {
 
     return webpackConfig
   },
+  async redirects() {
+    return [
+      {
+        source: '/writing',
+        destination: '/articles',
+        permanent: true,
+      },
+    ]
+  },
   async rewrites() {
     return [
       {

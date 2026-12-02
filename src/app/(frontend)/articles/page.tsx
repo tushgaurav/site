@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 import type { Media } from '@/payload-types'
 import Link from 'next/link'
 import { Page, PageTitle } from '@/components/page'
-import WritingIndex, { type WritingArticle } from './_components/writing-index'
+import ArticlesIndex, { type IndexedArticle } from './_components/articles-index'
 
 export const metadata: Metadata = {
   title: 'Articles',
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     'Essays, tutorials, and field notes on software, Linux, and the web by Tushar Gaurav. Search the full library or browse by topic and tag.',
 }
 
-export default async function WritingPage() {
+export default async function ArticlesPage() {
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
 
@@ -28,7 +28,7 @@ export default async function WritingPage() {
     depth: 1,
   })
 
-  const articles: WritingArticle[] = docs.map((article) => {
+  const articles: IndexedArticle[] = docs.map((article) => {
     const image = article.featuredImage as Media | null
 
     return {
@@ -58,7 +58,7 @@ export default async function WritingPage() {
       </div>
 
       <Suspense>
-        <WritingIndex articles={articles} />
+        <ArticlesIndex articles={articles} />
       </Suspense>
     </Page>
   )

@@ -53,8 +53,8 @@ export default async function TilPage() {
         <p className="leading-relaxed text-muted-foreground">
           Short notes on things I figured out and want to remember: fixes, commands, small
           discoveries. They&apos;re rough on purpose. The longer, edited pieces live in{' '}
-          <Link href="/writing" className="underline underline-offset-4 hover:text-foreground">
-            Writing
+          <Link href="/articles" className="underline underline-offset-4 hover:text-foreground">
+            Articles
           </Link>
           .
         </p>

@@ -190,7 +190,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <div className="flex items-center flex-wrap gap-2">
             {article.tags?.map((tag) => (
               <Badge key={tag} asChild>
-                <Link href={`/writing?tag=${encodeURIComponent(tag)}`}>{tag}</Link>
+                <Link href={`/articles?tag=${encodeURIComponent(tag)}`}>{tag}</Link>
               </Badge>
             ))}
           </div>
@@ -205,7 +205,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 {article.categories.map((category) => (
                   <Link
                     key={category}
-                    href={`/writing?category=${encodeURIComponent(category)}`}
+                    href={`/articles?category=${encodeURIComponent(category)}`}
                     className="text-muted-foreground text-sm font-semibold uppercase hover:text-foreground transition-colors"
                   >
                     {categoryLabel(category)}
