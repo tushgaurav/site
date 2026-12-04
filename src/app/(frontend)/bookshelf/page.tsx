@@ -84,7 +84,7 @@ export default async function BookshelfPage() {
                     </h3>
                     {/* With a single shelf, the section heading already gives the count. */}
                     {shelves.length > 1 && (
-                      <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                      <p className="text-sm text-muted-foreground">
                         {shelfCount(shelf.finished, shelf.abandoned)}
                       </p>
                     )}
@@ -106,11 +106,7 @@ function SectionHeading({ id, title, note }: { id: string; title: string; note?:
       <h2 id={id} className="text-xl font-semibold tracking-tight">
         {title}
       </h2>
-      {note && (
-        <p className="text-right font-mono text-xs tracking-wider text-muted-foreground uppercase">
-          {note}
-        </p>
-      )}
+      {note && <p className="text-right text-sm text-muted-foreground">{note}</p>}
     </div>
   )
 }

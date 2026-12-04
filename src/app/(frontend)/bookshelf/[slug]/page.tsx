@@ -118,7 +118,22 @@ export default async function BookPage({ params }: Params) {
         }
       : { '@context': 'https://schema.org', ...bookLd, url }
 
-  const details: { label: string; value: React.ReactNode }[] = []
+  const details: { label: string; value: React.ReactNode }[] = [
+    {
+      label: 'Status',
+      value: book.favorite ? (
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          {STATUS_LABEL[book.status]}
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <Star aria-hidden className="size-3.5 fill-current" />
+            All-time favourite
+          </span>
+        </span>
+      ) : (
+        STATUS_LABEL[book.status]
+      ),
+    },
+  ]
   if (book.startedAt) {
     details.push({
       label: 'Started',
@@ -134,21 +149,7 @@ export default async function BookPage({ params }: Params) {
   if (book.pages) details.push({ label: 'Pages', value: book.pages.toLocaleString('en-US') })
   if (rating) details.push({ label: 'Rating', value: <Rating value={rating} /> })
   if (genres.length > 0) {
-    details.push({
-      label: genres.length === 1 ? 'Genre' : 'Genres',
-      value: (
-        <ul className="flex flex-wrap gap-2">
-          {genres.map((genre) => (
-            <li
-              key={genre}
-              className="inline-flex items-center rounded-full border border-border bg-card/50 px-3 py-1 font-mono text-xs text-muted-foreground"
-            >
-              {genre}
-            </li>
-          ))}
-        </ul>
-      ),
-    })
+    details.push({ label: genres.length === 1 ? 'Genre' : 'Genres', value: genres.join(', ') })
   }
 
   const emptyNote =
@@ -168,7 +169,7 @@ export default async function BookPage({ params }: Params) {
       <article className="mx-auto mt-6 max-w-4xl md:mt-10">
         <Link
           href="/bookshelf"
-          className="group inline-flex items-center gap-1.5 font-mono text-xs tracking-wider text-muted-foreground uppercase transition-colors hover:text-foreground"
+          className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft
             aria-hidden
@@ -188,22 +189,7 @@ export default async function BookPage({ params }: Params) {
           </div>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-              <span>{STATUS_LABEL[book.status]}</span>
-              {book.favorite && (
-                <>
-                  <span aria-hidden className="text-muted-foreground/40">
-                    /
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Star aria-hidden className="size-3 fill-current" />
-                    All-time favourite
-                  </span>
-                </>
-              )}
-            </div>
-
-            <h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
               {book.title}
             </h1>
             <p className="mt-2 text-lg text-muted-foreground">{book.author}</p>
@@ -221,9 +207,7 @@ export default async function BookPage({ params }: Params) {
                     key={detail.label}
                     className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-6"
                   >
-                    <dt className="w-28 shrink-0 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                      {detail.label}
-                    </dt>
+                    <dt className="w-24 shrink-0 text-sm text-muted-foreground">{detail.label}</dt>
                     <dd className="min-w-0 text-sm">{detail.value}</dd>
                   </div>
                 ))}
@@ -254,7 +238,7 @@ export default async function BookPage({ params }: Params) {
                           “{highlight.quote.trim()}”
                         </blockquote>
                         {highlight.page && (
-                          <figcaption className="mt-2 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                          <figcaption className="mt-2 text-sm text-muted-foreground">
                             Page {highlight.page}
                           </figcaption>
                         )}

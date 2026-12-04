@@ -55,7 +55,7 @@ export function BookCover({
       <p className="line-clamp-5 text-[12cqi] leading-[1.05] font-semibold tracking-tight text-balance">
         {book.title}
       </p>
-      <p className="font-mono text-[5.5cqi] leading-tight tracking-wider uppercase opacity-70">
+      <p className="text-[6cqi] leading-tight font-medium opacity-70">
         {book.author}
       </p>
     </div>

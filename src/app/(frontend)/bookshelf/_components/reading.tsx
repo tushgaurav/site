@@ -24,7 +24,7 @@ export function ReadingCard({ book, eager = false }: { book: Book; eager?: boole
         {progress && <ReadingProgress {...progress} className="mt-4" />}
 
         {book.startedAt && (
-          <p className="mt-3 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+          <p className="mt-3 text-sm text-muted-foreground">
             Started <time dateTime={book.startedAt}>{formatLongDate(book.startedAt)}</time>
           </p>
         )}
@@ -50,7 +50,7 @@ export function ReadingProgress({
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-foreground/70" style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-2 flex justify-between gap-3 font-mono text-xs text-muted-foreground">
+      <p className="mt-2 flex justify-between gap-3 text-sm text-muted-foreground tabular-nums">
         <span>
           Page {page.toLocaleString('en-US')} of {pages.toLocaleString('en-US')}
         </span>
