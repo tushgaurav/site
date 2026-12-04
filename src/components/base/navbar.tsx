@@ -48,7 +48,7 @@ const workLinks = [
   },
 ]
 
-const exclusivesLinks = [
+const extrasLinks = [
   {
     title: 'Archives',
     href: '/archive',
@@ -162,12 +162,12 @@ export default function Navbar() {
                 </NavigationMenuContent>
               </NavigationMenuItem>
 
-              {/* Exclusives Section */}
+              {/* Extras Section */}
               <NavigationMenuItem>
-                <NavigationMenuTrigger>Exclusives</NavigationMenuTrigger>
+                <NavigationMenuTrigger>Extras</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul className="grid gap-2 p-1 sm:w-[420px] md:w-[520px] md:grid-cols-2 lg:w-[600px]">
-                    {exclusivesLinks.map((item) => (
+                    {extrasLinks.map((item) => (
                       <ListItem key={item.title} title={item.title} href={item.href}>
                         {item.description}
                       </ListItem>
