@@ -52,17 +52,17 @@ const extrasLinks = [
   {
     title: 'Bookshelf',
     href: '/bookshelf',
-    description: "What I'm reading, what I've finished, and what I made of each book.",
+    description: "Books I'm reading and ones I've finished, with my notes on each.",
   },
   {
     title: 'Quotes',
     href: '/quotes',
-    description: 'A collection of words worth keeping, served one at a time.',
+    description: 'Quotes I liked enough to save. You get a random one each time.',
   },
   {
     title: 'Archives',
     href: '/archive',
-    description: 'A complete collection of articles, tutorials, and project write-ups.',
+    description: "Every article I've written, sorted by year and month.",
   },
 ]
 
