@@ -50,9 +50,9 @@ const workLinks = [
 
 const extrasLinks = [
   {
-    title: 'Archives',
-    href: '/archive',
-    description: 'A complete collection of articles, tutorials, and project write-ups.',
+    title: 'Bookshelf',
+    href: '/bookshelf',
+    description: "What I'm reading, what I've finished, and what I made of each book.",
   },
   {
     title: 'Quotes',
@@ -60,18 +60,18 @@ const extrasLinks = [
     description: 'A collection of words worth keeping, served one at a time.',
   },
   {
-    title: 'Bookshelf',
-    href: '/bookshelf',
-    description: "What I'm reading, what I've finished, and what I made of each book.",
+    title: 'Archives',
+    href: '/archive',
+    description: 'A complete collection of articles, tutorials, and project write-ups.',
   },
 ]
 
 const mobileNavLinks = [
   { href: '/articles', label: 'Articles' },
   { href: '/til', label: 'TIL' },
-  { href: '/archive', label: 'Archive' },
-  { href: '/quotes', label: 'Quotes' },
   { href: '/bookshelf', label: 'Bookshelf' },
+  { href: '/quotes', label: 'Quotes' },
+  { href: '/archive', label: 'Archive' },
   { href: '/work/companies', label: 'Companies' },
   { href: '/projects', label: 'Projects' },
   { href: '/work/hobbies', label: 'Hobbies' },
