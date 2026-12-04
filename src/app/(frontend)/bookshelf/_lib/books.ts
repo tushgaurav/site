@@ -132,6 +132,13 @@ export function coverOf(book: Pick<Book, 'cover' | 'title'>): BookCoverImage | n
   }
 }
 
+/** A whole number from 1 to 5, only for books that were read (or put down). */
+export function ratingOf(book: Pick<Book, 'status' | 'rating'>) {
+  if (book.status !== 'finished' && book.status !== 'abandoned') return null
+  if (!book.rating) return null
+  return Math.min(5, Math.max(1, Math.round(book.rating)))
+}
+
 export function progressOf(book: Pick<Book, 'status' | 'pages' | 'currentPage'>) {
   if (book.status !== 'reading' || !book.pages || !book.currentPage) return null
 

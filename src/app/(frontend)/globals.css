@@ -295,17 +295,28 @@
 }
 
 /* Covers face-out on a ledge. Every row is the same height, so one repeating
-   stripe draws a ledge under each row however the covers wrap. */
+   stripe draws a ledge under each row however the covers wrap. A rated shelf
+   adds a band (--tag) under the ledge for the rating dots, like the labels
+   along a bookshop shelf edge. */
 .shelf {
   --cover-h: 10.5rem;
   --ledge: 5px;
-  --shelf-row: calc(var(--cover-h) + 2.5rem + var(--ledge));
+  --tag: 0px;
+  --shelf-row: calc(var(--cover-h) + 2.5rem + var(--ledge) + var(--tag));
   display: flex;
   flex-wrap: wrap;
   column-gap: 1.5rem;
   padding-inline: 0.75rem;
-  background-image: linear-gradient(to top, var(--shelf-plank) var(--ledge), transparent var(--ledge));
+  background-image: linear-gradient(
+    to top,
+    transparent var(--tag),
+    var(--shelf-plank) var(--tag) calc(var(--tag) + var(--ledge)),
+    transparent calc(var(--tag) + var(--ledge))
+  );
   background-size: 100% var(--shelf-row);
+}
+.shelf-rated {
+  --tag: 1.5rem;
 }
 .shelf-small {
   --cover-h: 8rem;
@@ -322,10 +333,11 @@
   }
 }
 .shelf > li {
+  position: relative;
   display: flex;
   align-items: flex-end;
   height: var(--shelf-row);
-  padding-bottom: var(--ledge);
+  padding-bottom: calc(var(--ledge) + var(--tag));
 }
 
 .limit-width {

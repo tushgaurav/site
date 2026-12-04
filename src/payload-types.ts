@@ -412,12 +412,12 @@ export interface Book {
    */
   finishedAt?: string | null;
   /**
-   * Out of 5.
+   * Out of 5, whole numbers only. Shows as dots under the cover on the shelf and on the book page.
    */
   rating?: number | null;
   favorite?: boolean | null;
   /**
-   * Total pages. Thicker books get wider spines.
+   * Total pages. Used for the progress bar while reading.
    */
   pages?: number | null;
   /**
@@ -425,19 +425,19 @@ export interface Book {
    */
   currentPage?: number | null;
   /**
-   * A line or two on it. Shown under the title and as the link preview text.
+   * Your verdict in a line or two. Opens the review on the book page and is used as the link preview text.
    */
   shortTake?: string | null;
   /**
-   * Written the way they should show up: Sci-fi, Essays, History…
+   * Saved in Title Case, so "personal finance" becomes "Personal Finance".
    */
   genres?: string[] | null;
   /**
-   * Optional. Without one, a cover is drawn from the title in the spine color.
+   * Shown on the shelf and the book page. Without one, a plain cover is drawn from the title.
    */
   cover?: (number | null) | Media;
   /**
-   * Auto picks one from the title.
+   * Only used when there is no cover image, for the plain cover drawn instead. Auto picks one from the title.
    */
   spineColor?: ('auto' | 'stone' | 'ash' | 'charcoal' | 'slate' | 'sage' | 'sand') | null;
   /**

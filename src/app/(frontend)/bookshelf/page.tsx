@@ -9,7 +9,7 @@ import { Shelf } from './_components/shelf'
 export const metadata: Metadata = {
   title: 'Bookshelf',
   description:
-    'Books Tushar Gaurav is reading, has finished, and wants to read next, with notes and highlights from each.',
+    'Books Tushar Gaurav is reading, has finished, and wants to read next, with reviews and highlights from each.',
 }
 
 export default async function BookshelfPage() {
@@ -26,7 +26,7 @@ export default async function BookshelfPage() {
         <PageTitle>Bookshelf</PageTitle>
         <p className="max-w-[60ch] leading-relaxed text-muted-foreground">
           What I&apos;m reading, what I&apos;ve finished, and the pile waiting for me. Pick any book
-          to read my notes on it.
+          to read my review of it.
         </p>
       </header>
 

@@ -13,6 +13,17 @@ function revalidateBooks(...slugs: (string | null | undefined)[]) {
 /** Quiet tones that sit with the site's grey theme. Defined as --spine-* in globals.css. */
 export const SPINE_COLORS = ['stone', 'ash', 'charcoal', 'slate', 'sage', 'sand'] as const
 
+/** Words left lowercase in a genre unless they come first, as in "History of Science". */
+const MINOR_WORDS = new Set('a an and as at by for in of on or the to'.split(' '))
+
+/** "self-help" becomes "Self-Help". Only first letters change, so "AI" stays "AI". */
+const titleCase = (text: string) =>
+  text.replace(/[\p{L}\p{N}']+/gu, (word, offset: number) =>
+    offset > 0 && MINOR_WORDS.has(word.toLowerCase())
+      ? word.toLowerCase()
+      : word.charAt(0).toUpperCase() + word.slice(1),
+  )
+
 const isDone = (status?: string) => status === 'finished' || status === 'abandoned'
 
 /**
@@ -133,7 +144,8 @@ export const Books: CollectionConfig = {
         position: 'sidebar',
         step: 1,
         condition: (data) => isDone(data?.status),
-        description: 'Out of 5.',
+        description:
+          'Out of 5, whole numbers only. Shows as dots under the cover on the shelf and on the book page.',
       },
     },
     {
@@ -176,7 +188,8 @@ export const Books: CollectionConfig = {
       type: 'textarea',
       maxLength: 280,
       admin: {
-        description: 'A line or two on it. Shown under the title and as the link preview text.',
+        description:
+          'Your verdict in a line or two. Opens the review on the book page and is used as the link preview text.',
       },
     },
     {
@@ -184,7 +197,7 @@ export const Books: CollectionConfig = {
       type: 'text',
       hasMany: true,
       admin: {
-        description: 'Written the way they should show up: Sci-fi, Essays, History…',
+        description: 'Saved in Title Case, so "personal finance" becomes "Personal Finance".',
       },
       hooks: {
         beforeValidate: [
@@ -192,7 +205,7 @@ export const Books: CollectionConfig = {
             if (!Array.isArray(value)) return value
             const seen = new Set<string>()
             return value
-              .map((genre) => (typeof genre === 'string' ? genre.trim() : genre))
+              .map((genre) => (typeof genre === 'string' ? titleCase(genre.trim()) : genre))
               .filter((genre) => {
                 if (!genre) return false
                 const key = String(genre).toLowerCase()
@@ -241,6 +254,7 @@ export const Books: CollectionConfig = {
     },
     {
       name: 'notes',
+      label: 'Review',
       type: 'richText',
       admin: {
         description: 'What you thought of it. Leave empty until you have something to say.',

@@ -34,7 +34,7 @@ into various tech topics.
 ### Bookshelf
 - URL: https://www.tushgaurav.com/bookshelf
 - Books Tushar is reading, has finished (grouped by year), and plans to read next
-- Each book has its own page with a rating, notes, and highlights at https://www.tushgaurav.com/bookshelf/<slug>
+- Each book has its own page with a rating, review, and highlights at https://www.tushgaurav.com/bookshelf/<slug>
 
 ## Featured Content
 
