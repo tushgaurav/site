@@ -1,0 +1,278 @@
+import type { CollectionConfig } from 'payload'
+import { FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+import { revalidatePath } from 'next/cache'
+import { slugify } from '@/lib/slugify'
+
+function revalidateBooks(...slugs: (string | null | undefined)[]) {
+  revalidatePath('/bookshelf')
+  for (const slug of new Set(slugs)) {
+    if (slug) revalidatePath(`/bookshelf/${slug}`)
+  }
+}
+
+/** Quiet tones that sit with the site's grey theme. Defined as --spine-* in globals.css. */
+export const SPINE_COLORS = ['stone', 'ash', 'charcoal', 'slate', 'sage', 'sand'] as const
+
+const isDone = (status?: string) => status === 'finished' || status === 'abandoned'
+
+export const Books: CollectionConfig = {
+  slug: 'books',
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'author', 'status', 'finishedAt', 'rating'],
+    description:
+      'Everything on the bookshelf: what you are reading, what you finished, and the pile up next.',
+  },
+  access: {
+    read: () => true,
+  },
+  defaultSort: '-updatedAt',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'author',
+      type: 'text',
+      required: true,
+      admin: {
+        description: 'As it should read on the page, e.g. "Ursula K. Le Guin".',
+      },
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Filled in from the title if left empty.',
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value, data }) => {
+            if (typeof value === 'string' && value.trim()) return slugify(value)
+            if (data?.title) return slugify(data.title)
+            return value
+          },
+        ],
+      },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'to-read',
+      options: [
+        { label: 'Up next', value: 'to-read' },
+        { label: 'Reading', value: 'reading' },
+        { label: 'Finished', value: 'finished' },
+        { label: "Didn't finish", value: 'abandoned' },
+      ],
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'startedAt',
+      label: 'Started',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.status !== 'to-read',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+      },
+      hooks: {
+        beforeChange: [
+          ({ siblingData, value }) => {
+            if (siblingData.status === 'reading' && !value) return new Date()
+            return value
+          },
+        ],
+      },
+    },
+    {
+      name: 'finishedAt',
+      label: 'Finished',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => isDone(data?.status),
+        description: 'Decides which year shelf the book sits on.',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+      },
+      hooks: {
+        beforeChange: [
+          ({ siblingData, value }) => {
+            if (isDone(siblingData.status) && !value) return new Date()
+            return value
+          },
+        ],
+      },
+    },
+    {
+      name: 'rating',
+      type: 'number',
+      min: 1,
+      max: 5,
+      admin: {
+        position: 'sidebar',
+        step: 1,
+        condition: (data) => isDone(data?.status),
+        description: 'Out of 5.',
+      },
+    },
+    {
+      name: 'favorite',
+      label: 'All-time favourite',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'pages',
+          type: 'number',
+          min: 1,
+          admin: {
+            width: '50%',
+            description: 'Total pages. Thicker books get wider spines.',
+          },
+        },
+        {
+          name: 'currentPage',
+          label: 'Current page',
+          type: 'number',
+          min: 0,
+          admin: {
+            width: '50%',
+            condition: (data) => data?.status === 'reading',
+            description: 'Shows as a progress bar while reading.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'shortTake',
+      label: 'Short take',
+      type: 'textarea',
+      maxLength: 280,
+      admin: {
+        description: 'A line or two on it. Shown under the title and as the link preview text.',
+      },
+    },
+    {
+      name: 'genres',
+      type: 'text',
+      hasMany: true,
+      admin: {
+        description: 'Written the way they should show up: Sci-fi, Essays, History…',
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value }) => {
+            if (!Array.isArray(value)) return value
+            const seen = new Set<string>()
+            return value
+              .map((genre) => (typeof genre === 'string' ? genre.trim() : genre))
+              .filter((genre) => {
+                if (!genre) return false
+                const key = String(genre).toLowerCase()
+                if (seen.has(key)) return false
+                seen.add(key)
+                return true
+              })
+          },
+        ],
+      },
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'cover',
+          type: 'upload',
+          relationTo: 'media',
+          filterOptions: {
+            mimeType: { contains: 'image' },
+          },
+          admin: {
+            width: '50%',
+            description: 'Optional. Without one, a cover is drawn from the title in the spine color.',
+          },
+        },
+        {
+          name: 'spineColor',
+          label: 'Spine color',
+          type: 'select',
+          defaultValue: 'auto',
+          options: [
+            { label: 'Auto', value: 'auto' },
+            ...SPINE_COLORS.map((color) => ({
+              label: color.charAt(0).toUpperCase() + color.slice(1),
+              value: color,
+            })),
+          ],
+          admin: {
+            width: '50%',
+            description: 'Auto picks one from the title.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'notes',
+      type: 'richText',
+      admin: {
+        description: 'What you thought of it. Leave empty until you have something to say.',
+      },
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [...defaultFeatures, FixedToolbarFeature()],
+      }),
+    },
+    {
+      name: 'highlights',
+      type: 'array',
+      labels: { singular: 'Highlight', plural: 'Highlights' },
+      admin: {
+        description: 'Passages worth keeping.',
+        initCollapsed: true,
+      },
+      fields: [
+        {
+          name: 'quote',
+          type: 'textarea',
+          required: true,
+        },
+        {
+          name: 'page',
+          type: 'number',
+          min: 1,
+        },
+      ],
+    },
+  ],
+  hooks: {
+    // Scripts run outside a Next.js request, where revalidatePath throws; they pass
+    // `context: { disableRevalidate: true }` to skip it.
+    afterChange: [
+      ({ doc, previousDoc, context }) => {
+        if (context.disableRevalidate) return
+        revalidateBooks(doc?.slug, previousDoc?.slug)
+      },
+    ],
+    afterDelete: [
+      ({ doc, context }) => {
+        if (context.disableRevalidate) return
+        revalidateBooks(doc?.slug)
+      },
+    ],
+  },
+}

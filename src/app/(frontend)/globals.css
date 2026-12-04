@@ -212,6 +212,77 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Bookshelf
+
+   Spine tones stay quiet on purpose: greys from the theme plus three tints kept
+   as low in chroma as the code tokens, so the shelf reads as part of the site.
+   Charcoal is the one dark spine by day and the one light spine by night.
+   ------------------------------------------------------------------------- */
+
+:root {
+  --spine-stone: oklch(0.9 0 0);
+  --spine-ash: oklch(0.82 0 0);
+  --spine-charcoal: oklch(0.37 0 0);
+  --spine-slate: oklch(0.87 0.025 255);
+  --spine-sage: oklch(0.88 0.03 145);
+  --spine-sand: oklch(0.89 0.035 80);
+  --shelf-plank: oklch(0.72 0 0);
+}
+
+.dark {
+  --spine-stone: oklch(0.29 0 0);
+  --spine-ash: oklch(0.36 0 0);
+  --spine-charcoal: oklch(0.82 0 0);
+  --spine-slate: oklch(0.31 0.025 255);
+  --spine-sage: oklch(0.31 0.03 145);
+  --spine-sand: oklch(0.32 0.03 80);
+  --shelf-plank: oklch(0.4 0 0);
+}
+
+[data-spine] {
+  --spine-text: var(--foreground);
+  background-color: var(--spine-fill);
+  color: var(--spine-text);
+}
+[data-spine='stone'] {
+  --spine-fill: var(--spine-stone);
+}
+[data-spine='ash'] {
+  --spine-fill: var(--spine-ash);
+}
+[data-spine='charcoal'] {
+  --spine-fill: var(--spine-charcoal);
+  --spine-text: var(--background);
+}
+[data-spine='slate'] {
+  --spine-fill: var(--spine-slate);
+}
+[data-spine='sage'] {
+  --spine-fill: var(--spine-sage);
+}
+[data-spine='sand'] {
+  --spine-fill: var(--spine-sand);
+}
+
+/* Every row is the same height, so one repeating stripe draws a plank under
+   each row of spines however they wrap. */
+.shelf {
+  --shelf-row: 15.5rem;
+  --plank: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3rem;
+  background-image: linear-gradient(to top, var(--shelf-plank) var(--plank), transparent var(--plank));
+  background-size: 100% var(--shelf-row);
+}
+.shelf > li {
+  display: flex;
+  align-items: flex-end;
+  height: var(--shelf-row);
+  padding-bottom: var(--plank);
+}
+
 .limit-width {
   @apply max-w-7xl mx-auto;
 }

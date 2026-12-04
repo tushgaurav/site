@@ -76,6 +76,7 @@ export interface Config {
     projects: Project;
     quotes: Quote;
     tils: Til;
+    books: Book;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -91,6 +92,7 @@ export interface Config {
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     quotes: QuotesSelect<false> | QuotesSelect<true>;
     tils: TilsSelect<false> | TilsSelect<true>;
+    books: BooksSelect<false> | BooksSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -387,6 +389,89 @@ export interface Til {
   createdAt: string;
 }
 /**
+ * Everything on the bookshelf: what you are reading, what you finished, and the pile up next.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "books".
+ */
+export interface Book {
+  id: number;
+  title: string;
+  /**
+   * As it should read on the page, e.g. "Ursula K. Le Guin".
+   */
+  author: string;
+  /**
+   * Filled in from the title if left empty.
+   */
+  slug: string;
+  status: 'to-read' | 'reading' | 'finished' | 'abandoned';
+  startedAt?: string | null;
+  /**
+   * Decides which year shelf the book sits on.
+   */
+  finishedAt?: string | null;
+  /**
+   * Out of 5.
+   */
+  rating?: number | null;
+  favorite?: boolean | null;
+  /**
+   * Total pages. Thicker books get wider spines.
+   */
+  pages?: number | null;
+  /**
+   * Shows as a progress bar while reading.
+   */
+  currentPage?: number | null;
+  /**
+   * A line or two on it. Shown under the title and as the link preview text.
+   */
+  shortTake?: string | null;
+  /**
+   * Written the way they should show up: Sci-fi, Essays, History…
+   */
+  genres?: string[] | null;
+  /**
+   * Optional. Without one, a cover is drawn from the title in the spine color.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Auto picks one from the title.
+   */
+  spineColor?: ('auto' | 'stone' | 'ash' | 'charcoal' | 'slate' | 'sage' | 'sand') | null;
+  /**
+   * What you thought of it. Leave empty until you have something to say.
+   */
+  notes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Passages worth keeping.
+   */
+  highlights?:
+    | {
+        quote: string;
+        page?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
@@ -428,6 +513,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tils';
         value: number | Til;
+      } | null)
+    | ({
+        relationTo: 'books';
+        value: number | Book;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -624,6 +713,36 @@ export interface TilsSelect<T extends boolean = true> {
     | {
         url?: T;
         label?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "books_select".
+ */
+export interface BooksSelect<T extends boolean = true> {
+  title?: T;
+  author?: T;
+  slug?: T;
+  status?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  rating?: T;
+  favorite?: T;
+  pages?: T;
+  currentPage?: T;
+  shortTake?: T;
+  genres?: T;
+  cover?: T;
+  spineColor?: T;
+  notes?: T;
+  highlights?:
+    | T
+    | {
+        quote?: T;
+        page?: T;
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

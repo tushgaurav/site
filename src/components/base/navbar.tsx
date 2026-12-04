@@ -59,6 +59,11 @@ const exclusivesLinks = [
     href: '/quotes',
     description: 'A collection of words worth keeping, served one at a time.',
   },
+  {
+    title: 'Bookshelf',
+    href: '/bookshelf',
+    description: "What I'm reading, what I've finished, and what I made of each book.",
+  },
 ]
 
 const mobileNavLinks = [
@@ -66,6 +71,7 @@ const mobileNavLinks = [
   { href: '/til', label: 'TIL' },
   { href: '/archive', label: 'Archive' },
   { href: '/quotes', label: 'Quotes' },
+  { href: '/bookshelf', label: 'Bookshelf' },
   { href: '/work/companies', label: 'Companies' },
   { href: '/projects', label: 'Projects' },
   { href: '/work/hobbies', label: 'Hobbies' },

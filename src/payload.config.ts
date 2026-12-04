@@ -18,6 +18,7 @@ import { ContactMessages } from './collections/Contact'
 import { Projects } from './collections/Projects'
 import { Quotes } from './collections/Quotes'
 import { Tils } from './collections/Tils'
+import { Books } from './collections/Books'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -38,7 +39,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, Media, Articles, SocialLinks, Hobbies, ContactMessages, Projects, Quotes, Tils],
+  collections: [Users, Media, Articles, SocialLinks, Hobbies, ContactMessages, Projects, Quotes, Tils, Books],
   globals: [homepage, about],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET!,

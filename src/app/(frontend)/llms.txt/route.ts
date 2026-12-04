@@ -31,6 +31,11 @@ into various tech topics.
 - Individual notes live at https://www.tushgaurav.com/til/<slug>
 - RSS feed: https://www.tushgaurav.com/til/feed.xml
 
+### Bookshelf
+- URL: https://www.tushgaurav.com/bookshelf
+- Books Tushar is reading, has finished (grouped by year), and plans to read next
+- Each book has its own page with a rating, notes, and highlights at https://www.tushgaurav.com/bookshelf/<slug>
+
 ## Featured Content
 
 ### 3D Printing
