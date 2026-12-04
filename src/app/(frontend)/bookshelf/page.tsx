@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 import { Page, PageTitle } from '@/components/page'
 import { arrangeShelves, getBooks, plural, shelfCount } from './_lib/books'
 import { ReadingCard } from './_components/reading'
-import { Pile } from './_components/pile'
 import { Shelf } from './_components/shelf'
 
 export const metadata: Metadata = {
@@ -67,7 +66,7 @@ export default async function BookshelfPage() {
               {upNext.length > 0 && (
                 <section aria-labelledby="up-next">
                   <SectionHeading id="up-next" title="Up next" note={plural(upNext.length, 'book')} />
-                  <Pile books={upNext} className={cn('mt-8', !both && 'mx-auto max-w-xl')} />
+                  <Shelf books={upNext} size="small" className="mt-2" />
                 </section>
               )}
             </div>
@@ -83,9 +82,12 @@ export default async function BookshelfPage() {
                     <h3 id={`shelf-${shelf.key}`} className="text-base font-semibold tabular-nums">
                       {shelf.label}
                     </h3>
-                    <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                      {shelfCount(shelf.finished, shelf.abandoned)}
-                    </p>
+                    {/* With a single shelf, the section heading already gives the count. */}
+                    {shelves.length > 1 && (
+                      <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                        {shelfCount(shelf.finished, shelf.abandoned)}
+                      </p>
+                    )}
                   </div>
                   <Shelf books={shelf.books} />
                 </section>

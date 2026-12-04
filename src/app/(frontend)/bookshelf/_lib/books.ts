@@ -5,7 +5,7 @@ import { SITE_TIME_ZONE } from '@/lib/dates'
 export type BookStatus = Book['status']
 export type SpineTone = Exclude<NonNullable<Book['spineColor']>, 'auto'>
 
-/** See the Bookshelf section of globals.css. Greys from the theme plus three faint tints. */
+/** Placeholder cover colors; see the Bookshelf section of globals.css. */
 const SPINE_TONES: SpineTone[] = ['stone', 'ash', 'charcoal', 'slate', 'sage', 'sand']
 
 export const STATUS_LABEL: Record<BookStatus, string> = {
@@ -97,7 +97,7 @@ export function arrangeShelves(books: Book[]) {
   return { reading, upNext, shelves }
 }
 
-/** FNV-1a. Gives every book the same look on every render without storing one. */
+/** FNV-1a, so a book without a chosen color always gets the same one. */
 function hash(input: string) {
   let h = 2166136261
   for (let i = 0; i < input.length; i++) {
@@ -107,70 +107,10 @@ function hash(input: string) {
   return h >>> 0
 }
 
-export type SpineBand = 'cap' | 'rules' | 'plain'
-
-export type SpineLook = {
-  tone: SpineTone
-  /** rem */
-  height: number
-  /** rem. Thicker books get wider spines. */
-  width: number
-  band: SpineBand
-}
-
-type LookInput = Pick<Book, 'slug' | 'title' | 'pages' | 'spineColor'>
-
-export function spineOf(book: LookInput): SpineLook {
-  const h = hash(book.slug || book.title)
-
-  const tone =
-    book.spineColor && book.spineColor !== 'auto'
-      ? book.spineColor
-      : SPINE_TONES[h % SPINE_TONES.length]
-
-  const height = 10.5 + ((h >>> 4) % 8) * 0.5
-
-  const width = book.pages
-    ? 2.25 + (Math.min(Math.max(book.pages, 80), 900) / 900) * 2.25
-    : 2.5 + ((h >>> 8) % 4) * 0.25
-
-  const bands: SpineBand[] = ['cap', 'rules', 'plain']
-
-  return {
-    tone,
-    height,
-    width: Math.round(width * 8) / 8,
-    band: bands[(h >>> 12) % bands.length],
-  }
-}
-
-/** The same book lying on its side: spine width becomes thickness, spine height becomes length. */
-export function pileOf(book: LookInput) {
-  const look = spineOf(book)
-  const h = hash(`${book.slug}:pile`)
-
-  return {
-    ...look,
-    thickness: Math.max(2.25, look.width * 0.85),
-    /** Percent of the pile's width. Capped below 100 so the offset can't push past the column. */
-    length: 66 + ((look.height - 10.5) / 3.5) * 28,
-    /** rem, so the pile looks stacked by hand rather than aligned. */
-    offset: ((h % 5) - 2) * 0.375,
-    tilt: (((h >>> 5) % 5) - 2) * 0.35,
-  }
-}
-
-const PARTICLES = new Set(['le', 'la', 'de', 'du', 'da', 'di', 'del', 'van', 'von', 'der', 'bin', 'al'])
-
-/** "Ursula K. Le Guin" → "Le Guin", for the narrow space on a spine. Only the first author. */
-export function shortAuthor(author: string) {
-  const first = author.split(/,|&| and /)[0].trim()
-  const words = first.split(/\s+/)
-  if (words.length < 2) return first
-
-  const last = words[words.length - 1]
-  const before = words[words.length - 2]
-  return PARTICLES.has(before.toLowerCase()) ? `${before} ${last}` : last
+/** The color of the cover drawn for a book that has no cover image. */
+export function placeholderToneOf(book: Pick<Book, 'slug' | 'title' | 'spineColor'>): SpineTone {
+  if (book.spineColor && book.spineColor !== 'auto') return book.spineColor
+  return SPINE_TONES[hash(book.slug || book.title) % SPINE_TONES.length]
 }
 
 export type BookCoverImage = {

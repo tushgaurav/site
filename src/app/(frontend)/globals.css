@@ -265,22 +265,67 @@
   --spine-fill: var(--spine-sand);
 }
 
-/* Every row is the same height, so one repeating stripe draws a plank under
-   each row of spines however they wrap. */
+/* A cover sitting on something: a soft contact shadow, and a crease a few pixels
+   in from the left edge where a real cover folds round the spine. */
+.book-cover {
+  /* The 1px ring keeps white covers from melting into a light page. */
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 1px 1px rgb(0 0 0 / 0.12),
+    0 6px 14px -6px rgb(0 0 0 / 0.35);
+}
+.dark .book-cover {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 1px 1px rgb(0 0 0 / 0.5),
+    0 10px 22px -8px rgb(0 0 0 / 0.85);
+}
+.book-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.16),
+    rgb(255 255 255 / 0.14) 3px,
+    rgb(0 0 0 / 0.1) 6px,
+    transparent 12px
+  );
+}
+
+/* Covers face-out on a ledge. Every row is the same height, so one repeating
+   stripe draws a ledge under each row however the covers wrap. */
 .shelf {
-  --shelf-row: 15.5rem;
-  --plank: 4px;
+  --cover-h: 10.5rem;
+  --ledge: 5px;
+  --shelf-row: calc(var(--cover-h) + 2.5rem + var(--ledge));
   display: flex;
   flex-wrap: wrap;
-  column-gap: 0.3rem;
-  background-image: linear-gradient(to top, var(--shelf-plank) var(--plank), transparent var(--plank));
+  column-gap: 1.5rem;
+  padding-inline: 0.75rem;
+  background-image: linear-gradient(to top, var(--shelf-plank) var(--ledge), transparent var(--ledge));
   background-size: 100% var(--shelf-row);
+}
+.shelf-small {
+  --cover-h: 8rem;
+  column-gap: 1.125rem;
+}
+@media (max-width: 639px) {
+  .shelf {
+    --cover-h: 8.5rem;
+    column-gap: 1rem;
+    padding-inline: 0.5rem;
+  }
+  .shelf-small {
+    --cover-h: 7rem;
+  }
 }
 .shelf > li {
   display: flex;
   align-items: flex-end;
   height: var(--shelf-row);
-  padding-bottom: var(--plank);
+  padding-bottom: var(--ledge);
 }
 
 .limit-width {

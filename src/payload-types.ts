@@ -408,7 +408,7 @@ export interface Book {
   status: 'to-read' | 'reading' | 'finished' | 'abandoned';
   startedAt?: string | null;
   /**
-   * Decides which year shelf the book sits on.
+   * Decides which year shelf the book sits on. Left empty, it goes on the "Earlier" shelf.
    */
   finishedAt?: string | null;
   /**

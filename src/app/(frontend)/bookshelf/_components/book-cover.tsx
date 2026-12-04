@@ -1,14 +1,16 @@
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import type { Book } from '@/payload-types'
-import { coverOf, spineOf } from '../_lib/books'
+import { coverOf, placeholderToneOf } from '../_lib/books'
 
-type CoverBook = Pick<Book, 'slug' | 'title' | 'author' | 'pages' | 'spineColor' | 'cover'>
+type CoverBook = Pick<Book, 'slug' | 'title' | 'author' | 'spineColor' | 'cover'>
 
 /**
- * The uploaded cover, or one drawn in the book's spine tone and band so a book
- * looks like itself on the shelf and on its own page. Decorative: the title is
- * always printed right next to it.
+ * A book's cover at its real proportions, with a shadow and a crease down the
+ * spine edge so it reads as a physical book. Books without a cover image get a
+ * plain one drawn from the title. Decorative: the title is always named nearby.
+ *
+ * Size it by width (`w-40`) or, inside a box of fixed height, by `h-full`.
  */
 export function BookCover({
   book,
@@ -21,12 +23,16 @@ export function BookCover({
   eager?: boolean
   className?: string
 }) {
-  const frame = 'relative aspect-[2/3] overflow-hidden rounded-[4px] border border-foreground/15 shadow-sm'
   const image = coverOf(book)
+  const ratio = image?.width && image.height ? image.width / image.height : 2 / 3
+  const frame = cn(
+    'book-cover relative shrink-0 overflow-hidden rounded-[3px]',
+    className,
+  )
 
   if (image) {
     return (
-      <div className={cn(frame, 'bg-muted', className)}>
+      <div className={cn(frame, 'bg-muted')} style={{ aspectRatio: ratio }}>
         <Image
           src={image.url}
           alt=""
@@ -39,25 +45,19 @@ export function BookCover({
     )
   }
 
-  const look = spineOf(book)
-
   return (
-    <div aria-hidden data-spine={look.tone} className={cn(frame, '@container flex flex-col', className)}>
-      {look.band === 'cap' && <div className="h-[12%] shrink-0 bg-current opacity-80" />}
-      {look.band === 'rules' && (
-        <div className="mt-[8cqi] flex shrink-0 flex-col gap-[2.5cqi] opacity-50">
-          <div className="border-t-2 border-current" />
-          <div className="border-t-2 border-current" />
-        </div>
-      )}
-      <div className="flex min-h-0 flex-1 flex-col p-[9cqi]">
-        <p className="line-clamp-5 text-[12cqi] leading-[1.05] font-semibold tracking-tight text-balance">
-          {book.title}
-        </p>
-        <p className="mt-auto font-mono text-[5cqi] leading-tight tracking-wider uppercase opacity-70">
-          {book.author}
-        </p>
-      </div>
+    <div
+      aria-hidden
+      data-spine={placeholderToneOf(book)}
+      className={cn(frame, '@container flex flex-col justify-between p-[10cqi]')}
+      style={{ aspectRatio: ratio }}
+    >
+      <p className="line-clamp-5 text-[12cqi] leading-[1.05] font-semibold tracking-tight text-balance">
+        {book.title}
+      </p>
+      <p className="font-mono text-[5.5cqi] leading-tight tracking-wider uppercase opacity-70">
+        {book.author}
+      </p>
     </div>
   )
 }

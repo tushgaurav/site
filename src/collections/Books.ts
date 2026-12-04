@@ -15,6 +15,16 @@ export const SPINE_COLORS = ['stone', 'ash', 'charcoal', 'slate', 'sage', 'sand'
 
 const isDone = (status?: string) => status === 'finished' || status === 'abandoned'
 
+/**
+ * Only date-stamp a book when it moves into a status, e.g. from Reading to Finished.
+ * A book added straight as Finished could have been read years ago, so it stays
+ * undated (and sits on the "Earlier" shelf) until a date is filled in.
+ */
+const movedInto = (
+  matches: (status?: string) => boolean,
+  { operation, siblingData, originalDoc }: { operation?: string; siblingData: { status?: string }; originalDoc?: { status?: string } },
+) => operation === 'update' && matches(siblingData.status) && !matches(originalDoc?.status)
+
 export const Books: CollectionConfig = {
   slug: 'books',
   admin: {
@@ -87,8 +97,8 @@ export const Books: CollectionConfig = {
       },
       hooks: {
         beforeChange: [
-          ({ siblingData, value }) => {
-            if (siblingData.status === 'reading' && !value) return new Date()
+          ({ value, ...args }) => {
+            if (!value && movedInto((status) => status === 'reading', args)) return new Date()
             return value
           },
         ],
@@ -101,13 +111,14 @@ export const Books: CollectionConfig = {
       admin: {
         position: 'sidebar',
         condition: (data) => isDone(data?.status),
-        description: 'Decides which year shelf the book sits on.',
+        description:
+          'Decides which year shelf the book sits on. Left empty, it goes on the "Earlier" shelf.',
         date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
       },
       hooks: {
         beforeChange: [
-          ({ siblingData, value }) => {
-            if (isDone(siblingData.status) && !value) return new Date()
+          ({ value, ...args }) => {
+            if (!value && movedInto(isDone, args)) return new Date()
             return value
           },
         ],
@@ -143,7 +154,7 @@ export const Books: CollectionConfig = {
           min: 1,
           admin: {
             width: '50%',
-            description: 'Total pages. Thicker books get wider spines.',
+            description: 'Total pages. Used for the progress bar while reading.',
           },
         },
         {
@@ -205,12 +216,12 @@ export const Books: CollectionConfig = {
           },
           admin: {
             width: '50%',
-            description: 'Optional. Without one, a cover is drawn from the title in the spine color.',
+            description: 'Shown on the shelf and the book page. Without one, a plain cover is drawn from the title.',
           },
         },
         {
           name: 'spineColor',
-          label: 'Spine color',
+          label: 'Placeholder color',
           type: 'select',
           defaultValue: 'auto',
           options: [
@@ -222,7 +233,8 @@ export const Books: CollectionConfig = {
           ],
           admin: {
             width: '50%',
-            description: 'Auto picks one from the title.',
+            description:
+              'Only used when there is no cover image, for the plain cover drawn instead. Auto picks one from the title.',
           },
         },
       ],
